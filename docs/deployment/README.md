@@ -13,57 +13,66 @@ open ports. Everything lives in [`deploy/`](../../deploy).
 | `compose.local.yaml` | Publishes `web` on `127.0.0.1:8080` to try the stack locally     |
 | `compose.dev.yaml`   | PostgreSQL only, for development                                 |
 | `backup/backup.sh`   | Daily `pg_dump` with rotation                                    |
-| `.env.example`       | Settings to copy into `deploy/.env` (never committed)            |
+| `setup.sh`           | One-command deployment from your computer (below)                |
+| `.env.example`       | Settings for `deploy/.env` (never committed)                     |
 
 ## Requirements
 
-- A Linux server (x86-64 or arm64) with Docker Engine and the Compose plugin. 2 GB of RAM is
-  enough until portal accounts (headless browser) arrive; plan for 4 GB after that.
-- A domain whose DNS is managed by Cloudflare (free plan).
+- **Server:** Linux (x86-64 or arm64; Debian or Ubuntu if Docker has to be installed) reachable by
+  SSH from your computer. 2 GB of RAM is enough until portal accounts (headless browser) arrive;
+  plan for 4 GB after that. The script installs Docker and git if they are missing.
+- **Domain** whose DNS is managed by Cloudflare (free plan). A domain bought with Cloudflare
+  Registrar already is; otherwise add it in the Cloudflare dashboard and change its nameservers
+  at the registrar (the only manual step).
+- **Your computer:** `cloudflared` (`brew install cloudflared`), `ssh`, `openssl`, `curl`.
 
-## First deployment
+## Deploy (and update)
 
-1. **Domain.** Add the domain to Cloudflare and point its nameservers to Cloudflare.
-2. **Tunnel.** In Cloudflare _Zero Trust → Networks → Tunnels_, create a tunnel of type
-   _Cloudflared_ and copy its token. Add a _public hostname_ (for example `papertrack.example.org`)
-   with service `HTTP` and URL `web:80`.
-3. **Code.** On the server:
-
-   ```sh
-   git clone https://github.com/telmomm/papertrack.git
-   cd papertrack/deploy
-   cp .env.example .env
-   chmod 600 .env
-   ```
-
-4. **Settings.** Edit `deploy/.env`:
-   - `PUBLIC_URL` — `https://` plus the public hostname.
-   - `POSTGRES_PASSWORD` — a long random value (`openssl rand -base64 32`).
-   - `CLOUDFLARE_TUNNEL_TOKEN` — the tunnel token.
-5. **Start.**
-
-   ```sh
-   docker compose --profile tunnel up -d --build
-   docker compose ps
-   ```
-
-   `migrate` applies the database migrations and exits; `api` and `worker` start after it.
-
-6. **Check.** `https://<your hostname>/api/v1/health` returns `{"status":"ok", …}`.
-
-In Cloudflare, under _SSL/TLS_, use the _Full_ mode and enable _Always Use HTTPS_.
-
-## Updating
+From the repository on your computer:
 
 ```sh
-cd papertrack
-git pull
-cd deploy
-docker compose --profile tunnel up -d --build
+deploy/setup.sh --hostname papertrack.example.org --server user@192.168.1.10
 ```
 
-Migrations run automatically on every start. They are additive; a migration that drops or
-rewrites data is announced in the release notes and needs a backup first.
+The script uses the `cloudflared` CLI, so nothing is configured by hand in the dashboard:
+
+1. **Sign-in.** The first time, a browser window opens: choose the domain and authorize. The
+   certificate is saved as `~/.cloudflared/papertrack-cert.pem`, so tunnels of other domains on
+   the same computer (which use `~/.cloudflared/cert.pem`) are not affected.
+2. **Tunnel.** Creates the tunnel `papertrack` if it does not exist.
+3. **DNS.** Points the hostname to the tunnel (a proxied CNAME). If the hostname already points
+   elsewhere it stops without changing anything.
+4. **Server.** Over SSH: installs Docker and git if missing (asks first, needs `sudo`), clones the
+   repository into `~/papertrack` or pulls the latest version.
+5. **Settings.** Writes `~/papertrack/deploy/.env` (mode 600) with `PUBLIC_URL`, the tunnel token
+   and the database password. A new password is generated only the first time; later runs keep
+   it. Secrets travel over SSH input, never as command arguments.
+6. **Start.** `docker compose --profile tunnel up -d --build`: `migrate` applies the database
+   migrations and exits, then `api` and `worker` start, and `cloudflared` connects the tunnel to
+   `web`.
+7. **Check.** Waits until `https://<hostname>/api/v1/health` answers `ok`.
+
+**Updating** is the same command: it pulls the latest code, rebuilds and restarts. Migrations run
+automatically on every start. They are additive; a migration that drops or rewrites data is
+announced in the release notes and needs a backup first.
+
+Options: `--tunnel <name>` (default `papertrack`), `--dir <folder>` on the server (default
+`papertrack`, relative to the home folder).
+
+### Useful commands
+
+```sh
+cloudflared tunnel --origincert ~/.cloudflared/papertrack-cert.pem list     # tunnels
+cloudflared tunnel --origincert ~/.cloudflared/papertrack-cert.pem info papertrack
+ssh user@server 'cd papertrack/deploy && docker compose --profile tunnel ps'
+ssh user@server 'cd papertrack/deploy && docker compose --profile tunnel logs -f api worker'
+```
+
+### Without the script
+
+On the server: clone the repository, copy `deploy/.env.example` to `deploy/.env`, fill it in
+(the tunnel token comes from `cloudflared tunnel token papertrack`) and run
+`docker compose --profile tunnel up -d --build` in `deploy/`.
 
 ## Trying the stack locally
 
@@ -92,10 +101,6 @@ From Milestone S5, also keep a copy of the credential key pair outside the serve
 private key, stored portal credentials cannot be opened (users would have to enter them again).
 
 ## Logs
-
-```sh
-docker compose logs -f api worker
-```
 
 `api` and `worker` log one JSON object per line. Logs never contain credentials, cookies, tracking
 links or manuscript titles.

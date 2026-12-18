@@ -60,7 +60,7 @@ packages/
   storage-local/       Browser storage (IndexedDB) — kept to migrate existing data
 connectors/
   elsevier-track-url/  Elsevier "Track your submission"
-deploy/                Dockerfile, compose files, Caddy, backups
+deploy/                Dockerfile, compose files, Caddy, backups, setup.sh
 docs/                  Architecture, ADRs, roadmap, development and deployment
 ```
 
@@ -82,6 +82,13 @@ Run the whole stack in containers instead:
 ```sh
 cd deploy && cp .env.example .env   # fill in POSTGRES_PASSWORD and PUBLIC_URL
 docker compose -f compose.yaml -f compose.local.yaml up -d --build   # http://localhost:8080
+```
+
+Deploy to your own server, published on your domain through Cloudflare Tunnel, with one command
+from your computer:
+
+```sh
+deploy/setup.sh --hostname papertrack.example.org --server user@your-server
 ```
 
 See [docs/development](docs/development/README.md) and [docs/deployment](docs/deployment/README.md).

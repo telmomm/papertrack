@@ -92,7 +92,9 @@ services:
   cloudflared:
     image: cloudflare/cloudflared:latest
     restart: unless-stopped
-    command: ['tunnel', '--no-autoupdate', 'run']
+    # The tunnel is created with the cloudflared CLI (deploy/setup.sh), so its
+    # only route is given here: every request goes to the web container.
+    command: ['tunnel', '--no-autoupdate', 'run', '--url', 'http://web:80']
     environment:
       TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
     depends_on: [web]
