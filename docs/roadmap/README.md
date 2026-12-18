@@ -11,7 +11,7 @@ Legend: ✅ done · 🚧 in progress · ⏳ not started
 **Goal:** publish a functional open-source web app with no mandatory sign-up, local data, and at
 least one real connector whose feasibility has been demonstrated.
 
-### Milestone 1 — Repository foundation 🚧
+### Milestone 1 — Repository foundation ✅
 
 - [x] Initialize the pnpm monorepo.
 - [x] Configure TypeScript, ESLint, Prettier and Vitest.
@@ -19,8 +19,8 @@ least one real connector whose feasibility has been demonstrated.
 - [x] Add README, LICENSE, CONTRIBUTING, SECURITY and CODE_OF_CONDUCT.
 - [x] Configure GitHub Actions (CI: format, lint, typecheck, tests, build, audit, secret scan).
 - [x] Create the public `papertrack` repository.
-- [ ] Configure Cloudflare hosting (Worker with static assets + Workers Builds; replaces Pages).
-- [ ] Publish a first screen of the application.
+- [x] Configure Cloudflare hosting (Worker with static assets + Workers Builds; replaces Pages).
+- [x] Publish a first screen of the application: https://papertrack.miguelmedinatelmo.workers.dev
 
 Acceptance criteria: `pnpm install` works from a clean clone · CI passes · the app deploys
 automatically · no secrets in the repository.
@@ -79,8 +79,8 @@ issue and contribution templates.
 ## MVP definition of done
 
 - [ ] The public repository can be cloned and built by following the README.
-- [ ] CI runs lint, typecheck, tests and builds.
-- [ ] Cloudflare (Workers static assets) publishes the application.
+- [x] CI runs lint, typecheck, tests and builds.
+- [x] Cloudflare (Workers static assets) publishes the application.
 - [ ] The Cloudflare Worker is deployed and its API is documented.
 - [ ] Users can create and manage manuscripts locally.
 - [ ] Users can attach several submissions to a manuscript.

@@ -12,6 +12,8 @@ times. When a publisher's portal allows it, status updates can be fetched automa
 
 > **Status:** early development (Phase 1 — local-first MVP). Not ready for real use yet.
 > See the [roadmap](docs/roadmap/README.md).
+>
+> **Live preview:** https://papertrack.miguelmedinatelmo.workers.dev
 
 ## Principles
 
