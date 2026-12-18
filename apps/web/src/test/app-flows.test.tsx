@@ -59,13 +59,17 @@ describe('managing manuscripts and submissions', () => {
 
   it('edits a manuscript', async () => {
     const { manuscript } = await seedSubmission();
-    const { user } = renderApp(`/manuscripts/${manuscript.id}/edit`);
+    const { user, router } = renderApp(`/manuscripts/${manuscript.id}/edit`);
 
     const title = await screen.findByLabelText('Title');
     await user.clear(title);
     await user.type(title, 'Renamed manuscript');
     await user.click(screen.getByRole('button', { name: 'Save changes' }));
 
+    // The edit page header updates live before navigating; wait for the detail page.
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe(`/manuscripts/${manuscript.id}`),
+    );
     expect(await screen.findByRole('heading', { name: 'Renamed manuscript' })).toBeInTheDocument();
     expect((await store.manuscripts.get(manuscript.id))?.revision).toBe(1);
   });
