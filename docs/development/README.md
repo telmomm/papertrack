@@ -2,7 +2,8 @@
 
 ## Requirements
 
-- **Node.js 24 LTS** (pinned in `.nvmrc`; any version ≥ 22.12 should work).
+- **Node.js 24 LTS** (pinned in `.nvmrc`). Node 22.22+ also works. Node 23 is not supported:
+  the test environment (jsdom) and Wrangler depend on `undici`, which fails on it.
 - **pnpm 10**, pinned via the `packageManager` field in `package.json`. The simplest way to get
   the exact version is `corepack enable`, after which `pnpm` resolves to the pinned release.
 

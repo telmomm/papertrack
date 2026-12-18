@@ -41,10 +41,15 @@ data persists across browser restarts · export and import a backup · works wit
 The "Your data" panel in the web app exposes counts, export, import, deletion and example data;
 full editing UI arrives in Milestone 3.
 
-### Milestone 3 — MVP user interface ⏳
+### Milestone 3 — MVP user interface ✅
 
-Dashboard; manuscript list and detail; create and edit submissions; manual event entry; editorial
-timeline; empty, error and loading states; responsive design.
+- [x] Dashboard: active, recently recorded and closed submissions.
+- [x] Manuscript list and detail; create, edit and delete.
+- [x] Create and edit submissions (several per manuscript).
+- [x] Manual event entry, including statuses with no normalized equivalent.
+- [x] Editorial timeline (manual vs. automatic entries are visually distinct).
+- [x] Empty, error, not-found and loading states.
+- [x] Responsive layout.
 
 Acceptance criteria: users can manage the basic lifecycle of their submissions · unknown statuses
 are never turned into invented ones · manual and automatic events are distinguishable.
@@ -85,14 +90,14 @@ issue and contribution templates.
 
 ## MVP definition of done
 
-- [ ] The public repository can be cloned and built by following the README.
+- [x] The public repository can be cloned and built by following the README.
 - [x] CI runs lint, typecheck, tests and builds.
 - [x] Cloudflare (Workers static assets) publishes the application.
 - [ ] The Cloudflare Worker is deployed and its API is documented.
-- [ ] Users can create and manage manuscripts locally.
-- [ ] Users can attach several submissions to a manuscript.
-- [ ] Users can record manual events.
-- [ ] Users can browse a timeline.
+- [x] Users can create and manage manuscripts locally.
+- [x] Users can attach several submissions to a manuscript.
+- [x] Users can record manual events.
+- [x] Users can browse a timeline.
 - [x] Users can export and import their data.
 - [ ] A common connector contract exists.
 - [ ] At least one connector is tested with fixtures.
@@ -100,4 +105,4 @@ issue and contribution templates.
 - [ ] URLs are validated to prevent SSRF and open-proxy abuse.
 - [ ] No secrets in the repository or the frontend.
 - [ ] Documentation explains the limitations of each portal.
-- [ ] Local mode requires neither an account nor an available backend.
+- [x] Local mode requires neither an account nor an available backend.

@@ -58,3 +58,33 @@ Every observation keeps:
 - `occurredAt` (date reported by the source, if any) vs. `observedAt` (when PaperTrack saw it).
 
 Unknown data is `null`, never zero. Editorial events are append-only.
+
+## Web app structure
+
+```text
+apps/web/src/
+  app/          Router, layout, error boundary, confirmation dialog
+  components/   Small, dependency-free UI building blocks (Tailwind)
+  data/         Local store instance, reactive hooks, view-model summaries, sample data
+  features/     One folder per area: dashboard, manuscripts, submissions, timeline, status, settings
+  lib/          Pure helpers (dates)
+  test/         Test setup and full-app flow tests
+```
+
+Decisions:
+
+- **Routing:** React Router (data router). Workers static assets serve `index.html` for unknown
+  paths, so deep links work.
+- **Local data:** pages read through `dexie-react-hooks` live queries, so every view updates
+  automatically when IndexedDB changes — including from another tab. Writes always go through
+  domain functions (`createX`/`updateX`) and the store, which validate them. Hooks return
+  `undefined` while loading and `null` when an entity does not exist.
+- **Derived state:** a submission's current status, whether it is closed, and its last activity
+  are computed from its events (`data/summaries.ts`), never stored.
+- **UI kit:** a handful of local components instead of a component library, until a screen needs
+  something more complex (shadcn/ui remains the candidate). Confirmations use the native
+  `<dialog>` element.
+- **Bundle:** vendor code is split into long-lived `react`, `router` and `data` chunks so app
+  releases do not invalidate cached libraries.
+- **Tests:** full-app flows render the real routes against an in-memory IndexedDB
+  (`fake-indexeddb`) in jsdom, using Testing Library.

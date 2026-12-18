@@ -12,16 +12,26 @@ export class DomainValidationError extends DomainError {
   constructor(
     message: string,
     readonly issues: readonly string[],
+    /** First error per top-level field, for showing next to form inputs. */
+    readonly fieldErrors: Readonly<Record<string, string>> = {},
   ) {
     super(issues.length > 0 ? `${message}: ${issues.join('; ')}` : message);
   }
 
   static fromZod(message: string, error: ZodError): DomainValidationError {
+    const fieldErrors: Record<string, string> = {};
+    for (const issue of error.issues) {
+      const field = issue.path[0];
+      if (typeof field === 'string' && !(field in fieldErrors)) {
+        fieldErrors[field] = issue.message;
+      }
+    }
     return new DomainValidationError(
       message,
       error.issues.map((issue) =>
         issue.path.length > 0 ? `${issue.path.join('.')}: ${issue.message}` : issue.message,
       ),
+      fieldErrors,
     );
   }
 }

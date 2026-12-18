@@ -3,6 +3,7 @@ import {
   CONFIDENCE_LEVELS,
   NORMALIZED_EVENT_TYPES,
   SOURCE_TYPES,
+  isClosedEventType,
   isConfidence,
   isNormalizedEventType,
   isSourceType,
@@ -30,6 +31,14 @@ describe('domain vocabulary', () => {
     expect(isNormalizedEventType('')).toBe(false);
     expect(isNormalizedEventType(null)).toBe(false);
     expect(isNormalizedEventType(42)).toBe(false);
+  });
+
+  it('treats only known final outcomes as closed', () => {
+    expect(isClosedEventType('rejected')).toBe(true);
+    expect(isClosedEventType('published_in_issue')).toBe(true);
+    expect(isClosedEventType('accepted')).toBe(false);
+    expect(isClosedEventType('decision_pending')).toBe(false);
+    expect(isClosedEventType(null)).toBe(false);
   });
 
   it('validates source types and confidence levels', () => {

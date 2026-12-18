@@ -34,6 +34,22 @@ export const NORMALIZED_EVENT_TYPES = [
 
 export type NormalizedEventType = (typeof NORMALIZED_EVENT_TYPES)[number];
 
+/**
+ * Event types after which a submission is no longer in the editorial process.
+ * `accepted` is not closed: production steps usually follow.
+ */
+export const CLOSED_EVENT_TYPES = [
+  'rejected',
+  'withdrawn',
+  'published_online',
+  'published_in_issue',
+] as const satisfies readonly NormalizedEventType[];
+
+/** `true` only for a known closing event; an unknown status never closes a submission. */
+export function isClosedEventType(value: NormalizedEventType | null): boolean {
+  return value !== null && (CLOSED_EVENT_TYPES as readonly string[]).includes(value);
+}
+
 /** Where a piece of data came from. */
 export const SOURCE_TYPES = [
   'official_api',

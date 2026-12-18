@@ -33,7 +33,7 @@ const optionalText = (max: number) =>
     .nullable()
     .transform((value) => (value === '' ? null : value));
 
-const requiredText = (max: number) => z.string().trim().min(1, 'is required').max(max);
+const requiredText = (max: number) => z.string().trim().min(1, 'This field is required.').max(max);
 
 /** Fields shared by every mutable entity (used for future sync conflict resolution). */
 const versioned = {

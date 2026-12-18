@@ -56,7 +56,7 @@ New packages (Worker, connectors, storage…) are added when a milestone needs t
 
 ## Getting started
 
-Requirements: **Node.js 24 LTS** (see `.nvmrc`; ≥ 22.12 works) and **pnpm 10** (the exact version
+Requirements: **Node.js 24 LTS** (see `.nvmrc`; 22.22+ also works, Node 23 does not) and **pnpm 10** (the exact version
 is pinned in `package.json` and can be activated with `corepack enable`).
 
 ```sh

@@ -24,9 +24,12 @@ describe('manuscripts', () => {
     });
   });
 
-  it('rejects a manuscript without a title', () => {
+  it('rejects a manuscript without a title, reporting the field', () => {
     expect(() => createManuscript({ title: '   ' }, createTestContext())).toThrow(
-      DomainValidationError,
+      expect.objectContaining({
+        constructor: DomainValidationError,
+        fieldErrors: { title: 'This field is required.' },
+      }),
     );
   });
 

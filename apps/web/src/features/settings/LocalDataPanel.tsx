@@ -6,6 +6,7 @@ import {
   InvalidJsonFileError,
   readJsonFile,
 } from '../../data/file-transfer.ts';
+import { useConfirm } from '../../app/confirm-context.ts';
 import { createSampleData } from '../../data/sample-data.ts';
 import { isStoragePersistent, requestPersistentStorage, store } from '../../data/store.ts';
 
@@ -63,6 +64,7 @@ export function LocalDataPanel() {
   /** Bumped after every action to reload the overview. */
   const [reloadToken, setReloadToken] = useState(0);
   const fileInput = useRef<HTMLInputElement>(null);
+  const confirm = useConfirm();
 
   useEffect(() => {
     let cancelled = false;
@@ -114,12 +116,19 @@ export function LocalDataPanel() {
     void run(async () => {
       const backup = parseExport(await readJsonFile(file));
       const { manuscripts, submissions, events } = backup.data;
-      const confirmed = window.confirm(
-        `Replace ALL local PaperTrack data with this backup?\n\n` +
-          `Backup from ${new Date(backup.exportedAt).toLocaleString()}: ` +
-          `${manuscripts.length} manuscripts, ${submissions.length} submissions, ${events.length} events.\n\n` +
-          `Your current local data will be permanently replaced.`,
-      );
+      const confirmed = await confirm({
+        title: 'Replace all local data with this backup?',
+        body: (
+          <>
+            Backup from {new Date(backup.exportedAt).toLocaleString()}: {manuscripts.length}{' '}
+            manuscripts, {submissions.length} submissions, {events.length} events.
+            <br />
+            <strong>Your current local data will be permanently replaced.</strong>
+          </>
+        ),
+        confirmLabel: 'Replace data',
+        tone: 'danger',
+      });
       if (!confirmed) return null;
       const summary = await store.importData(backup.data);
       await requestPersistentStorage();
@@ -136,10 +145,12 @@ export function LocalDataPanel() {
 
   const handleDelete = () =>
     run(async () => {
-      const confirmed = window.confirm(
-        'Permanently delete ALL PaperTrack data stored in this browser?\n\n' +
-          'This cannot be undone. Export a backup first if you may need it.',
-      );
+      const confirmed = await confirm({
+        title: 'Delete all PaperTrack data in this browser?',
+        body: 'This cannot be undone. Export a backup first if you may need it.',
+        confirmLabel: 'Delete everything',
+        tone: 'danger',
+      });
       if (!confirmed) return null;
       await store.clear();
       return 'All local data deleted.';

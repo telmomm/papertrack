@@ -1,0 +1,69 @@
+import type { EditorialEvent, Manuscript, Submission } from '@papertrack/domain';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { store } from './store.ts';
+import { type SubmissionSummary, summarizeSubmission, summarizeSubmissions } from './summaries.ts';
+
+/*
+ * Reactive reads from the local store. Each hook re-renders when the
+ * underlying IndexedDB data changes (also from other tabs).
+ *
+ * Return value convention: `undefined` while loading, `null` when not found.
+ */
+
+export interface Overview {
+  manuscripts: Manuscript[];
+  submissions: SubmissionSummary[];
+  events: EditorialEvent[];
+}
+
+export function useOverview(): Overview | undefined {
+  return useLiveQuery(async () => {
+    const [manuscripts, submissions, events] = await Promise.all([
+      store.manuscripts.list(),
+      store.submissions.list(),
+      store.events.list(),
+    ]);
+    return {
+      manuscripts,
+      submissions: summarizeSubmissions(submissions, manuscripts, events),
+      events,
+    };
+  }, []);
+}
+
+export interface ManuscriptDetail {
+  manuscript: Manuscript;
+  submissions: SubmissionSummary[];
+}
+
+export function useManuscriptDetail(id: string): ManuscriptDetail | null | undefined {
+  return useLiveQuery(async () => {
+    const manuscript = await store.manuscripts.get(id);
+    if (!manuscript) return null;
+    const submissions = await store.submissions.listByManuscript(id);
+    const events = (
+      await Promise.all(submissions.map((s) => store.events.listBySubmission(s.id)))
+    ).flat();
+    return { manuscript, submissions: summarizeSubmissions(submissions, [manuscript], events) };
+  }, [id]);
+}
+
+export function useManuscript(id: string): Manuscript | null | undefined {
+  return useLiveQuery(async () => (await store.manuscripts.get(id)) ?? null, [id]);
+}
+
+export function useSubmissionSummary(id: string): SubmissionSummary | null | undefined {
+  return useLiveQuery(async () => {
+    const submission = await store.submissions.get(id);
+    if (!submission) return null;
+    const [manuscript, events] = await Promise.all([
+      store.manuscripts.get(submission.manuscriptId),
+      store.events.listBySubmission(id),
+    ]);
+    return summarizeSubmission(submission, manuscript ?? null, events);
+  }, [id]);
+}
+
+export function useSubmission(id: string): Submission | null | undefined {
+  return useLiveQuery(async () => (await store.submissions.get(id)) ?? null, [id]);
+}
