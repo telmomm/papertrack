@@ -206,6 +206,19 @@ for _ in $(seq 1 30); do
   fi
   sleep 10
 done
+# A new domain may not resolve yet on this network (cached "does not exist").
+# Ask Cloudflare's resolver directly to tell DNS delays from real failures.
+ip="$(curl -fsS --max-time 10 -H 'accept: application/dns-json' \
+  "https://cloudflare-dns.com/dns-query?name=$HOSTNAME_&type=A" 2>/dev/null |
+  sed -n 's/.*"type":1,"TTL":[0-9]*,"data":"\([0-9.]*\)".*/\1/p')"
+if [ -n "$ip" ] && body="$(curl -fsS --max-time 10 --resolve "$HOSTNAME_:443:$ip" \
+  "https://$HOSTNAME_/api/v1/health" 2>/dev/null)"; then
+  echo "$body"
+  printf '\n\033[32mPaperTrack is online: https://%s\033[0m\n' "$HOSTNAME_"
+  echo "Your network does not resolve $HOSTNAME_ yet (DNS cache of a new domain);"
+  echo "it will open in your browser once that cache expires, usually within hours."
+  exit 0
+fi
 echo "The app did not answer yet. Logs on the server:" >&2
 echo "  ssh $SERVER 'cd $REMOTE_DIR/deploy && docker compose --profile tunnel logs --tail 50'" >&2
 exit 1
