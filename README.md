@@ -46,7 +46,8 @@ More detail in [docs/architecture](docs/architecture/README.md).
 apps/
   web/            React single-page application (served by a Cloudflare Worker)
 packages/
-  domain/         Domain model and shared vocabulary
+  domain/         Domain model, schemas and repository interfaces
+  storage-local/  Local-first storage in IndexedDB (Dexie)
 docs/             Architecture, roadmap, development and deployment docs
   brand-marketing-kit/  Logos, icons, brand guidelines and launch material
 ```

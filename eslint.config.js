@@ -24,5 +24,12 @@ export default tseslint.config(
     },
     extends: [reactHooks.configs.flat.recommended, reactRefresh.configs.vite],
   },
+  {
+    // Tests index into fixtures they just built; non-null assertions keep them readable.
+    files: ['**/*.test.{ts,tsx}'],
+    rules: {
+      '@typescript-eslint/no-non-null-assertion': 'off',
+    },
+  },
   prettier,
 );

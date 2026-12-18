@@ -1,4 +1,5 @@
 import { NORMALIZED_EVENT_TYPES } from '@papertrack/domain';
+import { LocalDataPanel } from './features/settings/LocalDataPanel.tsx';
 
 const principles = [
   {
@@ -75,7 +76,11 @@ export function App() {
           </ul>
         </section>
 
-        <p className="mt-12 text-sm text-brand-slate">
+        <div className="mt-14">
+          <LocalDataPanel />
+        </div>
+
+        <p className="mt-6 text-sm text-brand-slate">
           The tracking dashboard is under construction. Nothing you do here is sent to a server.
         </p>
       </main>

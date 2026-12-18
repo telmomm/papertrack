@@ -32,7 +32,8 @@ The domain and the connectors must not depend on React, Dexie, D1 or Cloudflare-
 Interfaces separate:
 
 - **Domain** — manuscripts, submissions, events and statuses (`packages/domain`).
-- **Persistence** — local (Dexie) and cloud (D1) repositories.
+- **Persistence** — repository interfaces in `packages/domain`; local implementation in
+  `packages/storage-local` (Dexie); cloud (D1) in Phase 2. See [data model](../data-model/README.md).
 - **Connectors** — data acquisition from publisher portals.
 - **Transport** — the HTTP API.
 - **Scheduling** — manual or scheduled execution.

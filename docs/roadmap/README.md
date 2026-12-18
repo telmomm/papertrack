@@ -25,14 +25,21 @@ least one real connector whose feasibility has been demonstrated.
 Acceptance criteria: `pnpm install` works from a clean clone · CI passes · the app deploys
 automatically · no secrets in the repository.
 
-### Milestone 2 — Domain and local storage ⏳
+### Milestone 2 — Domain and local storage ✅
 
-Define `Manuscript`, `Submission`, `EditorialEvent` and `TrackingSnapshot`; repository
-interfaces; Dexie/IndexedDB implementation with local migrations; JSON export/import; local data
-deletion; persistence tests.
+- [x] Define `Manuscript`, `Submission`, `EditorialEvent` and `TrackingSnapshot`
+      ([data model](../data-model/README.md)).
+- [x] Define repository interfaces (`packages/domain`).
+- [x] Implement Dexie/IndexedDB storage (`packages/storage-local`).
+- [x] Versioned local schema (migrations).
+- [x] JSON export/import ([format](../data-model/export-format.md)).
+- [x] Local data deletion.
+- [x] Persistence tests.
 
 Acceptance criteria: create, edit and delete manuscripts · several submissions per manuscript ·
 data persists across browser restarts · export and import a backup · works without an account.
+The "Your data" panel in the web app exposes counts, export, import, deletion and example data;
+full editing UI arrives in Milestone 3.
 
 ### Milestone 3 — MVP user interface ⏳
 
@@ -86,7 +93,7 @@ issue and contribution templates.
 - [ ] Users can attach several submissions to a manuscript.
 - [ ] Users can record manual events.
 - [ ] Users can browse a timeline.
-- [ ] Users can export and import their data.
+- [x] Users can export and import their data.
 - [ ] A common connector contract exists.
 - [ ] At least one connector is tested with fixtures.
 - [ ] Real-world feasibility of the Elsevier connector is proven, or documented as not feasible.
