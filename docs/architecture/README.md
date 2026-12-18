@@ -9,8 +9,27 @@ flowchart TB
     W --> D1[(Cloudflare D1)]
     W --> C[Connector engine]
     CRON[Cron Triggers] --> W
-    C --> E[Publisher portals / official APIs]
+    C --> E[Official APIs / tracking URLs]
+    subgraph B[User's browser]
+      FE
+      IDB
+      X[PaperTrack extension, optional]
+    end
+    X -->|messages, PaperTrack origins only| FE
+    X -->|session the user opened| SP[Portals that require sign-in: ScholarOne, SNAPP, Editorial Manager…]
 ```
+
+## Connector runtimes
+
+| Runtime   | For                                                | Source type                             |
+| --------- | -------------------------------------------------- | --------------------------------------- |
+| Worker    | Official APIs and tracking URLs that need no login | `official_api`, `official_tracking_url` |
+| Extension | Portals that require the author to sign in         | `official_portal_session`               |
+
+Extension connectors run in the user's browser, read only the pages the author can already see,
+and hand structured status data (never cookies, tokens or full HTML) to the web app, which stores
+it locally. They never log in, submit forms or act on the user's behalf. The web app is fully
+usable without the extension.
 
 ## Building blocks
 
@@ -25,6 +44,7 @@ flowchart TB
 | Jobs           | Cloudflare Cron Triggers   | Scheduled tracking                     | 2     |
 | Tests          | Vitest, Playwright         | Unit, integration and end-to-end tests | 1     |
 | CI/CD          | GitHub Actions, Wrangler   | Checks and deployment                  | 1     |
+| Extension      | Manifest V3, TypeScript    | Read portals that require sign-in      | 1     |
 
 ## Layering rules
 

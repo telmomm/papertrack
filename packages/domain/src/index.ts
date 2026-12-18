@@ -9,3 +9,4 @@ export * from './schemas.ts';
 export * from './submission.ts';
 export * from './tracking-snapshot.ts';
 export * from './vocabulary.ts';
+export * from './publishers.ts';

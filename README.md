@@ -20,10 +20,14 @@ times. When a publisher's portal allows it, status updates can be fetched automa
 - **Local-first.** Works without an account. Your data lives in your browser (IndexedDB).
 - **Optional cloud.** Accounts and cross-device sync will be opt-in, and the local experience never
   depends on them.
-- **Portal-first.** Automatic data comes only from official submission/tracking portals, their
-  official APIs, or tracking URLs you are authorized to use.
+- **Portal-first.** Automatic data comes only from official submission/tracking portals: their
+  official APIs, tracking URLs you are authorized to use, or — through the optional browser
+  extension — the pages you can already see as an author after signing in.
 - **No email integration.** PaperTrack never reads your mailbox.
-- **No browser extension** and **no editorial-portal passwords.** Ever.
+- **No editorial-portal passwords.** Ever. The optional extension reuses the session you opened
+  yourself; passwords, cookies and session tokens never leave your browser.
+- **Optional extension.** The web app works fully without it; the extension only adds automatic
+  reading of portals that require signing in (ScholarOne, SNAPP, Editorial Manager…).
 - **Transparency.** Every observed status keeps its source, observation date and confidence level.
   Publisher wording is always preserved; it is only normalized when there is a reliable mapping.
 

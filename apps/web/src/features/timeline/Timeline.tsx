@@ -12,6 +12,7 @@ const CONFIDENCE_LABEL: Record<EditorialEvent['confidence'], string> = {
 const SOURCE_LABEL: Record<EditorialEvent['sourceType'], string> = {
   official_api: 'Official API',
   official_tracking_url: 'Tracking URL',
+  official_portal_session: 'Portal (extension)',
   manual_user_input: 'Manual',
   derived: 'Derived',
 };

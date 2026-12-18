@@ -1,0 +1,142 @@
+/**
+ * Publisher catalogue: how an author can follow a submission with each one.
+ *
+ * Shared by the web app (to guide the user and pre-validate links) and, from
+ * Milestone 4, by the Worker (as the allow-list of tracking hosts). Listing a
+ * publisher here does not mean PaperTrack can fetch its status automatically:
+ * that depends on a verified connector.
+ */
+
+export const TRACKING_METHODS = ['tracking_url', 'browser_extension', 'manual'] as const;
+
+/**
+ * - `tracking_url`: the publisher gives authors a personal link that shows the
+ *   status without signing in. PaperTrack can store it (and, once a connector
+ *   is verified, read it from the Worker).
+ * - `browser_extension`: the portal requires signing in. The optional
+ *   PaperTrack extension reads what the author already sees, in their own
+ *   browser and session. PaperTrack never asks for passwords or logs in.
+ * - `manual`: no supported mechanism yet; the user records changes by hand.
+ */
+export type TrackingMethod = (typeof TRACKING_METHODS)[number];
+
+export interface Publisher {
+  id: string;
+  name: string;
+  trackingMethod: TrackingMethod;
+  /** Hosts accepted for tracking links (a host or any of its subdomains). */
+  trackingUrlHosts: readonly string[];
+  /** Short explanation shown to the user. */
+  guidance: string;
+}
+
+export const PUBLISHERS: readonly Publisher[] = [
+  {
+    id: 'elsevier',
+    name: 'Elsevier',
+    trackingMethod: 'tracking_url',
+    // Exact tracking host to be confirmed against a real link in Milestone 5.
+    trackingUrlHosts: ['elsevier.com'],
+    guidance:
+      'After you submit, Elsevier can email you a personal “Track your submission” link that shows the status without signing in. Paste it here.',
+  },
+  {
+    id: 'ieee',
+    name: 'IEEE',
+    trackingMethod: 'browser_extension',
+    trackingUrlHosts: [],
+    guidance:
+      'IEEE journals use ScholarOne, which requires signing in. The PaperTrack extension will read the status from your own session.',
+  },
+  {
+    id: 'mdpi',
+    name: 'MDPI',
+    trackingMethod: 'manual',
+    trackingUrlHosts: [],
+    guidance: 'MDPI submissions are followed in its SuSy portal, which requires signing in.',
+  },
+  {
+    id: 'springer-nature',
+    name: 'Springer Nature',
+    trackingMethod: 'browser_extension',
+    trackingUrlHosts: [],
+    guidance:
+      'Springer Nature journals use SNAPP or Editorial Manager, which require signing in. The PaperTrack extension will read the status from your own session.',
+  },
+  {
+    id: 'wiley',
+    name: 'Wiley',
+    trackingMethod: 'manual',
+    trackingUrlHosts: [],
+    guidance: 'Wiley journals use submission portals that require signing in.',
+  },
+  {
+    id: 'taylor-francis',
+    name: 'Taylor & Francis',
+    trackingMethod: 'manual',
+    trackingUrlHosts: [],
+    guidance: 'Taylor & Francis journals use submission portals that require signing in.',
+  },
+  {
+    id: 'other',
+    name: 'Other publisher',
+    trackingMethod: 'manual',
+    trackingUrlHosts: [],
+    guidance: 'Follow the submission in the journal’s portal and record changes here.',
+  },
+];
+
+export function getPublisher(id: string | null | undefined): Publisher | undefined {
+  return id ? PUBLISHERS.find((publisher) => publisher.id === id) : undefined;
+}
+
+/** The parts of a WHATWG URL used here (typed locally to avoid DOM libs). */
+interface ParsedUrl {
+  protocol: string;
+  hostname: string;
+  username: string;
+  password: string;
+}
+
+/** WHATWG URL, available in browsers, Workers and Node. */
+const UrlConstructor = (globalThis as unknown as { URL: new (input: string) => ParsedUrl }).URL;
+
+/** Parse a URL, accepting only `https:`. */
+export function parseHttpsUrl(value: string): ParsedUrl | null {
+  try {
+    const url = new UrlConstructor(value);
+    return url.protocol === 'https:' && url.hostname !== '' ? url : null;
+  } catch {
+    return null;
+  }
+}
+
+function hostMatches(hostname: string, allowed: string): boolean {
+  const host = hostname.toLowerCase();
+  return host === allowed || host.endsWith(`.${allowed}`);
+}
+
+/** Whether `url` is an acceptable tracking link for `publisher`. */
+export function isTrackingUrlFor(publisher: Publisher, url: string): boolean {
+  const parsed = parseHttpsUrl(url);
+  return (
+    publisher.trackingMethod === 'tracking_url' &&
+    parsed !== null &&
+    parsed.username === '' &&
+    parsed.password === '' &&
+    publisher.trackingUrlHosts.some((host) => hostMatches(parsed.hostname, host))
+  );
+}
+
+/** The publisher a tracking link belongs to, if it is recognized. */
+export function detectPublisherFromTrackingUrl(url: string): Publisher | undefined {
+  return PUBLISHERS.find((publisher) => isTrackingUrlFor(publisher, url));
+}
+
+/**
+ * The host of a link, for display. Tracking links can work as credentials,
+ * so the UI shows only this, never the full URL.
+ */
+export function linkHost(url: string): string | null {
+  return parseHttpsUrl(url)?.hostname ?? null;
+}

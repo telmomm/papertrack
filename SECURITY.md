@@ -29,6 +29,8 @@ Of particular interest:
 - Leakage of tracking URLs (they may act as access credentials) through logs, errors or analytics.
 - Secrets exposed in the repository or in the frontend bundle.
 - Cross-user data access once cloud mode exists.
+- The browser extension: excessive permissions, messages accepted from untrusted origins, or any
+  path by which portal cookies, session tokens or page contents could leave the user's browser.
 
 When reporting, **do not include real tracking URLs, tokens or personal manuscript data**. Use
 redacted examples instead.

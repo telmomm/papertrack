@@ -54,6 +54,8 @@ export function isClosedEventType(value: NormalizedEventType | null): boolean {
 export const SOURCE_TYPES = [
   'official_api',
   'official_tracking_url',
+  /** Read by the browser extension from a portal page, using the author's own session. */
+  'official_portal_session',
   'manual_user_input',
   'derived',
 ] as const;

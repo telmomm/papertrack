@@ -56,20 +56,20 @@ The current status of a submission is **derived** from its events (`latestEvent`
 
 ### EditorialEvent (append-only)
 
-| Field             | Type                                                                       | Notes                                             |
-| ----------------- | -------------------------------------------------------------------------- | ------------------------------------------------- |
-| `id`              | string                                                                     |                                                   |
-| `submissionId`    | string                                                                     | Must reference an existing submission             |
-| `eventType`       | normalized type \| null                                                    | `null` when there is no reliable mapping          |
-| `rawStatus`       | string \| null                                                             | Original wording, always preserved when available |
-| `occurredAt`      | date \| instant \| null                                                    | When it happened, according to the source         |
-| `observedAt`      | instant                                                                    | When PaperTrack observed or recorded it           |
-| `sourceType`      | `official_api` · `official_tracking_url` · `manual_user_input` · `derived` |                                                   |
-| `sourceReference` | string \| null                                                             | e.g. connector id                                 |
-| `confidence`      | `confirmed` · `inferred` · `manual` · `unknown`                            |                                                   |
-| `idempotencyKey`  | string                                                                     | Unique; prevents duplicates across repeated syncs |
-| `note`            | string \| null                                                             | User note                                         |
-| `metadata`        | JSON object                                                                | e.g. `sourceEventId`                              |
+| Field             | Type                                                                                                   | Notes                                             |
+| ----------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------- |
+| `id`              | string                                                                                                 |                                                   |
+| `submissionId`    | string                                                                                                 | Must reference an existing submission             |
+| `eventType`       | normalized type \| null                                                                                | `null` when there is no reliable mapping          |
+| `rawStatus`       | string \| null                                                                                         | Original wording, always preserved when available |
+| `occurredAt`      | date \| instant \| null                                                                                | When it happened, according to the source         |
+| `observedAt`      | instant                                                                                                | When PaperTrack observed or recorded it           |
+| `sourceType`      | `official_api` · `official_tracking_url` · `official_portal_session` · `manual_user_input` · `derived` |                                                   |
+| `sourceReference` | string \| null                                                                                         | e.g. connector id                                 |
+| `confidence`      | `confirmed` · `inferred` · `manual` · `unknown`                                                        |                                                   |
+| `idempotencyKey`  | string                                                                                                 | Unique; prevents duplicates across repeated syncs |
+| `note`            | string \| null                                                                                         | User note                                         |
+| `metadata`        | JSON object                                                                                            | e.g. `sourceEventId`                              |
 
 An event needs at least an `eventType` or a `rawStatus`.
 

@@ -9,7 +9,14 @@ export function SettingsPage() {
       <Card className="p-6 sm:p-8">
         <h2 className="text-lg font-bold">What PaperTrack does not do</h2>
         <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm text-brand-slate">
-          <li>It does not ask for, or store, your editorial-portal passwords.</li>
+          <li>
+            It does not ask for, or store, your editorial-portal passwords, and never signs in for
+            you.
+          </li>
+          <li>
+            The optional browser extension (coming soon) only reads pages you can already see as an
+            author; your cookies and session never leave your browser.
+          </li>
           <li>It does not read your email.</li>
           <li>It does not send your manuscripts to any server: there is no account yet.</li>
           <li>

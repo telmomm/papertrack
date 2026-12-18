@@ -46,4 +46,4 @@ Use the horizontal logo on light backgrounds and the square icon for favicons an
 
 ## Boundaries
 
-Do not claim access to every portal, real-time updates, or retrieval of data that portals do not expose. Connectors depend on official APIs or authorised URLs and on their technical feasibility. Do not suggest email integration, browser extensions or password storage.
+Do not claim access to every portal, real-time updates, or retrieval of data that portals do not expose. Connectors depend on official APIs or authorised URLs and on their technical feasibility. Do not suggest email integration or password storage. The browser extension is optional and read-only; never present it as required.

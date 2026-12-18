@@ -74,19 +74,33 @@ Acceptance criteria: at least one real status is retrieved reproducibly (if the 
 exists · evidence and observation date are recorded · inaccessible data is documented · if not
 feasible, the limitation is documented and the manual flow remains.
 
-### Milestone 6 — MVP release ⏳
+### Milestone 6 — Browser extension and portals that require sign-in ⏳
+
+Optional Manifest V3 extension (`apps/extension`) linked to the web app; extension connector
+contract (`runtime: 'extension'`); study, with the user's own account, what an author sees in
+ScholarOne (IEEE) and SNAPP (Springer Nature) and their terms of use; implement those readers if
+feasible, with anonymized fixtures; import detected submissions after confirmation; on-demand
+refresh; permission, privacy and security review; packaging.
+
+Acceptance criteria: with the user signed in, the status of at least one ScholarOne or SNAPP
+submission is retrieved reproducibly (or infeasibility is documented) · no password, cookie or
+token leaves the browser · host permissions limited to supported portals · data arrives with
+source `official_portal_session`, observation date and original status · the web app keeps
+working without the extension.
+
+### Milestone 7 — MVP release ⏳
 
 Security review; privacy review; user documentation; developer documentation; initial release;
 issue and contribution templates.
 
 ## Phase 2 — Optional cloud, persistence and automatic tracking
 
-- **Milestone 7** — D1 and cloud persistence.
-- **Milestone 8** — Optional authentication.
-- **Milestone 9** — Cloud synchronization.
-- **Milestone 10** — Scheduled tracking (Cron Triggers).
-- **Milestone 11** — More connectors.
-- **Milestone 12** — Stabilization and community.
+- **Milestone 8** — D1 and cloud persistence.
+- **Milestone 9** — Optional authentication.
+- **Milestone 10** — Cloud synchronization.
+- **Milestone 11** — Scheduled tracking (Cron Triggers).
+- **Milestone 12** — More connectors.
+- **Milestone 13** — Stabilization and community.
 
 ## MVP definition of done
 
@@ -102,6 +116,10 @@ issue and contribution templates.
 - [ ] A common connector contract exists.
 - [ ] At least one connector is tested with fixtures.
 - [ ] Real-world feasibility of the Elsevier connector is proven, or documented as not feasible.
+- [ ] The extension reads at least one sign-in portal (ScholarOne or SNAPP), or infeasibility is
+      documented.
+- [ ] The extension never transmits credentials, cookies or full HTML, and only has host
+      permissions for supported portals.
 - [ ] URLs are validated to prevent SSRF and open-proxy abuse.
 - [ ] No secrets in the repository or the frontend.
 - [ ] Documentation explains the limitations of each portal.

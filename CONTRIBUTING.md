@@ -8,11 +8,15 @@ PaperTrack has a few non-negotiable product rules. Pull requests that break them
 merged:
 
 - No email integration (Gmail, Outlook, IMAP, notifications…).
-- No browser extension and no automation of authenticated browser sessions.
-- No storage or collection of editorial-portal passwords.
+- No storage or collection of editorial-portal passwords, and no automated logins.
+- The browser extension is optional and read-only: it never submits forms or acts on the user's
+  behalf, never sends cookies, session tokens or full HTML out of the browser, and only requests
+  host permissions for supported portals.
 - No bypassing of CAPTCHAs, MFA, rate limits or anti-bot controls.
-- Connectors only use official APIs, tracking URLs the user is authorized to use, or other
-  mechanisms explicitly supported by the provider.
+- Connectors only use official APIs, tracking URLs the user is authorized to use, pages the
+  author can see in their own signed-in browser (extension connectors), or other mechanisms
+  explicitly supported by the provider. A portal whose terms forbid automated reading is not
+  supported.
 - The app must remain fully usable locally, without an account or backend.
 
 ## Development workflow
