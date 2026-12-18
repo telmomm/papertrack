@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/brand-marketing-kit/assets/social/papertrack-github-header.svg" alt="PaperTrack — Track your scientific manuscripts" />
+</p>
+
 # PaperTrack
 
 **An open-source, local-first tracker for scientific manuscript submissions.**
@@ -42,6 +46,7 @@ apps/
 packages/
   domain/         Domain model and shared vocabulary
 docs/             Architecture, roadmap, development and deployment docs
+  brand-marketing-kit/  Logos, icons, brand guidelines and launch material
 ```
 
 New packages (Worker, connectors, storage…) are added when a milestone needs them, not before.

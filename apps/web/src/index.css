@@ -1,1 +1,11 @@
 @import 'tailwindcss';
+
+/* Brand palette — see docs/brand-marketing-kit/docs/brand-guidelines.md */
+@theme {
+  --color-brand-navy: #0b2d52;
+  --color-brand-navy-light: #075b83;
+  --color-brand-teal: #00b4d8;
+  --color-brand-light-blue: #d6f0f7;
+  --color-brand-paper: #fafaf7;
+  --color-brand-slate: #64748b;
+}
