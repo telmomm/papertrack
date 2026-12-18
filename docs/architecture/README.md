@@ -1,74 +1,105 @@
 # Architecture overview
 
+PaperTrack is a multi-user web application running on a self-hosted server with Docker Compose,
+exposed to the Internet through Cloudflare Tunnel. Why: [ADR 0001](../adr/0001-self-hosted-server.md).
+
 ```mermaid
-flowchart TB
-    U[User] --> P[Cloudflare Workers static assets]
-    P --> FE[React + TypeScript]
-    FE --> IDB[(IndexedDB / Dexie)]
-    FE -->|HTTPS| W[Cloudflare Worker API]
-    W --> D1[(Cloudflare D1)]
-    W --> C[Connector engine]
-    CRON[Cron Triggers] --> W
-    C --> E[Official APIs / tracking URLs]
-    SP[Sign-in portal in another tab: ScholarOne, SNAPP…] -->|bookmarklet or paste, started by the user| FE
+flowchart LR
+    U[User's browser] -->|HTTPS| CF[Cloudflare: DNS + TLS]
+    CF -->|outbound tunnel| T[cloudflared]
+    subgraph S[Self-hosted server · Docker Compose]
+      T --> W[web · Caddy: SPA + /api proxy]
+      W --> A[api · Node + Hono]
+      A --> DB[(postgres)]
+      K[worker · Node + pg-boss + Playwright] --> DB
+      M[migrate · runs once per deploy] --> DB
+      B[backup · daily pg_dump] --> DB
+    end
+    A -->|OAuth| O[ORCID]
+    K -->|HTTP| E[Elsevier tracker API]
+    K -->|headless browser| P[ScholarOne · SNAPP · …]
 ```
 
-## Connector runtimes
+## Services
 
-| Runtime | For                                                                      | Source type                             |
-| ------- | ------------------------------------------------------------------------ | --------------------------------------- |
-| Browser | Official endpoints that allow cross-origin calls (e.g. Elsevier tracker) | `official_api`, `official_tracking_url` |
-| Worker  | Endpoints a browser cannot call; scheduled tracking (Phase 2)            | `official_api`, `official_tracking_url` |
-| Capture | Portals that require the author to sign in                               | `official_portal_capture`               |
+| Service       | Image                          | Responsibility                                                                                      |
+| ------------- | ------------------------------ | --------------------------------------------------------------------------------------------------- |
+| `web`         | Caddy + SPA build              | Serves the React app, proxies `/api/*` to `api`, sets security headers (CSP, HSTS…)                 |
+| `api`         | Node 24                        | `/api/v1`: sessions, ORCID sign-in, user data, portal accounts (seals credentials), enqueues checks |
+| `worker`      | Node 24 (+ Playwright from S6) | Scheduled and on-demand checks; runs connectors; the only process that can open credentials         |
+| `postgres`    | PostgreSQL 17                  | All data and the job queue                                                                          |
+| `migrate`     | same as `api`                  | Applies SQL migrations, then exits; `api` and `worker` start after it succeeds                      |
+| `backup`      | PostgreSQL 17                  | Daily compressed `pg_dump`, rotated                                                                 |
+| `cloudflared` | Cloudflare                     | Outbound tunnel exposing `web` on the domain; no open ports on the server                           |
 
-Browser connectors are preferred: the request goes from the user's browser straight to the
-publisher, so tracking links never reach PaperTrack servers. Connectors implement the contract in
-[`packages/connector-core`](../../packages/connector-core) and live in [`connectors/`](../../connectors).
+Networks: `internal` (no Internet access) joins `postgres` with the services that use it; `edge`
+joins `web`, `api` and `cloudflared`; `egress` (Internet) is given only to `worker` and
+`cloudflared`. Only `web` is reachable through the tunnel.
+
+## Request flow
+
+1. The browser loads the SPA from `web` and calls `/api/v1/…` on the same origin (cookie session,
+   no CORS).
+2. `api` validates input with Zod, reads and writes PostgreSQL, and enqueues jobs.
+3. `worker` picks up jobs (`check-submission`, `sync-portal-account`, the `schedule` cron), runs the
+   matching connector and stores the observation: it fills empty fields, appends a status event
+   when the status changes, and records a snapshot.
+
+## Connectors
+
+| Kind           | Example                          | Runs in                                                       | Source type               |
+| -------------- | -------------------------------- | ------------------------------------------------------------- | ------------------------- |
+| Tracking link  | Elsevier "Track your submission" | `worker` (HTTP); in the browser until Milestone S4            | `official_tracking_url`   |
+| Portal account | ScholarOne (IEEE), SNAPP         | `worker`, headless browser with the user's sealed credentials | `official_portal_session` |
+| Official API   | none available yet               | `worker`                                                      | `official_api`            |
+
+Contract and observation logic: [`packages/connector-core`](../../packages/connector-core).
 Documented connectors: [Elsevier Track your submission](../connectors/elsevier-track-url.md).
 
-PaperTrack is a web app only, with no browser extension. A browser does not let one site read
-another site's pages with the user's session, so for sign-in portals the author sends what they
-see: a "Send to PaperTrack" bookmarklet reads the visible text of the portal page and opens
-PaperTrack's import page, handing the text over with `postMessage` (never through a server, and
-not in the URL, which browsers keep in their history), or the author pastes the page.
-Portal readers parse the capture in the browser, show a preview, and store only the extracted
-fields after confirmation. PaperTrack never logs in, reads cookies or acts on the user's behalf.
+Rules: connectors only read; they contact only the hosts on their allow-list; checks are
+infrequent (every 6 h for links, every 12 h for portal accounts, on demand at most once every
+10 min); a portal asking for two-factor authentication or a CAPTCHA marks the account "needs
+attention" instead of retrying; unknown statuses are kept as worded, never normalized by guesswork.
+
+## Security model (summary)
+
+- No open ports: Cloudflare Tunnel only. Containers run as non-root and read-only where possible.
+- Sessions in `__Host-` cookies (`HttpOnly`, `Secure`, `SameSite=Lax`) plus `Origin` checks.
+- Per-user isolation in the repositories and in the database itself: child rows reference their
+  parent together with `user_id` (composite foreign keys).
+- Portal credentials, portal sessions and tracking links are sealed with a public key held by
+  `api`; only `worker` has the private key ([ADR 0002](../adr/0002-sealed-portal-credentials.md)).
+- Minimal personal data; full export and account deletion (cascading).
 
 ## Building blocks
 
-| Component      | Technology                 | Responsibility                         | Phase |
-| -------------- | -------------------------- | -------------------------------------- | ----- |
-| Web app        | React, TypeScript, Vite    | User interface (static SPA)            | 1     |
-| UI             | Tailwind CSS (+ shadcn/ui) | Visual system                          | 1     |
-| Local storage  | IndexedDB + Dexie          | All user data in local mode            | 1     |
-| API            | Cloudflare Workers         | HTTP API, connectors, rate limiting    | 1     |
-| Validation     | Zod                        | Input validation and shared contracts  | 1     |
-| Cloud database | Cloudflare D1 (SQLite)     | Synchronized data, jobs                | 2     |
-| Jobs           | Cloudflare Cron Triggers   | Scheduled tracking                     | 2     |
-| Tests          | Vitest, Playwright         | Unit, integration and end-to-end tests | 1     |
-| CI/CD          | GitHub Actions, Wrangler   | Checks and deployment                  | 1     |
-| Portal capture | Bookmarklet + TS readers   | Parse what the author sees in portals  | 1     |
+| Component | Technology                                         |
+| --------- | -------------------------------------------------- |
+| Web app   | React, TypeScript, Vite, Tailwind CSS              |
+| API       | Node.js 24, Hono, Zod                              |
+| Jobs      | pg-boss (on PostgreSQL)                            |
+| Database  | PostgreSQL 17, Drizzle ORM                         |
+| Portals   | Playwright (Chromium)                              |
+| Sign-in   | ORCID OAuth                                        |
+| Hosting   | Docker Compose, Caddy, Cloudflare Tunnel           |
+| Tests     | Vitest (unit, and integration against PostgreSQL)  |
+| CI        | GitHub Actions (checks, image builds, secret scan) |
 
 ## Layering rules
 
-The domain and the connectors must not depend on React, Dexie, D1 or Cloudflare-specific APIs.
-Interfaces separate:
+- **Domain** (`packages/domain`) and **connectors** do not depend on React, Hono, PostgreSQL or
+  Docker. The same domain code runs in the browser and on the server.
+- **Persistence**: repository interfaces in the domain; PostgreSQL schema and client in
+  `packages/db`. `packages/storage-local` (IndexedDB) remains until the web app moves to the API
+  (Milestone S3), then only to import data from the browser-only version.
+- **Transport**: `apps/api`. **Scheduling and execution**: `apps/worker`.
 
-- **Domain** — manuscripts, submissions, events and statuses (`packages/domain`).
-- **Persistence** — repository interfaces in `packages/domain`; local implementation in
-  `packages/storage-local` (Dexie); cloud (D1) in Phase 2. See [data model](../data-model/README.md).
-- **Connectors** — data acquisition from publisher portals.
-- **Transport** — the HTTP API.
-- **Scheduling** — manual or scheduled execution.
+## Internal packages and builds
 
-This lets the domain and normalization logic run unchanged in the browser and in the Worker.
-
-## Internal packages
-
-Workspace packages are consumed as TypeScript source (`"exports": "./src/index.ts"`); the
-consuming bundler (Vite for the web app, Wrangler for the Worker) compiles them. There is no
-separate build step for internal packages. New packages are created only when a milestone gives
-them a real responsibility.
+Workspace packages are TypeScript source (`"exports": "./src/index.ts"`). The web app is built by
+Vite; `api` and `worker` are bundled with esbuild (`scripts/bundle-node-app.mjs`), which includes
+workspace code and leaves their direct npm dependencies external; the image installs those with
+`pnpm deploy`. New packages are created only when a milestone gives them a real responsibility.
 
 ## Data provenance
 
@@ -76,7 +107,8 @@ Every observation keeps:
 
 - `rawStatus` — the publisher's original wording, always preserved.
 - `normalizedStatus` — only when a reliable mapping exists, otherwise `null`.
-- `sourceType` — `official_api`, `official_tracking_url`, `manual_user_input` or `derived`.
+- `sourceType` — `official_api`, `official_tracking_url`, `official_portal_session`,
+  `manual_user_input` or `derived`.
 - `confidence` — `confirmed`, `inferred`, `manual` or `unknown`.
 - `occurredAt` (date reported by the source, if any) vs. `observedAt` (when PaperTrack saw it).
 
@@ -88,7 +120,7 @@ Unknown data is `null`, never zero. Editorial events are append-only.
 apps/web/src/
   app/          Router, layout, error boundary, confirmation dialog
   components/   Small, dependency-free UI building blocks (Tailwind)
-  data/         Local store instance, reactive hooks, view-model summaries, sample data
+  data/         Store instance, reactive hooks, view-model summaries, tracking, sample data
   features/     One folder per area: dashboard, manuscripts, submissions, timeline, status, settings
   lib/          Pure helpers (dates)
   test/         Test setup and full-app flow tests
@@ -96,18 +128,15 @@ apps/web/src/
 
 Decisions:
 
-- **Routing:** React Router (data router). Workers static assets serve `index.html` for unknown
-  paths, so deep links work.
-- **Local data:** pages read through `dexie-react-hooks` live queries, so every view updates
-  automatically when IndexedDB changes — including from another tab. Writes always go through
-  domain functions (`createX`/`updateX`) and the store, which validate them. Hooks return
-  `undefined` while loading and `null` when an entity does not exist.
+- **Routing:** React Router (data router). Caddy serves `index.html` for unknown paths, so deep
+  links work.
+- **Data:** until Milestone S3 pages read IndexedDB through `dexie-react-hooks` live queries; S3
+  replaces the store with API calls behind the same hooks. Writes always go through domain
+  functions, which validate them.
 - **Derived state:** a submission's current status, whether it is closed, and its last activity
   are computed from its events (`data/summaries.ts`), never stored.
-- **UI kit:** a handful of local components instead of a component library, until a screen needs
-  something more complex (shadcn/ui remains the candidate). Confirmations use the native
-  `<dialog>` element.
+- **UI kit:** a handful of local components instead of a component library. Confirmations use the
+  native `<dialog>` element.
 - **Bundle:** vendor code is split into long-lived `react`, `router` and `data` chunks so app
   releases do not invalidate cached libraries.
-- **Tests:** full-app flows render the real routes against an in-memory IndexedDB
-  (`fake-indexeddb`) in jsdom, using Testing Library.
+- **Tests:** full-app flows render the real routes in jsdom using Testing Library.

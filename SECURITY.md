@@ -17,7 +17,7 @@ Please include:
 
 - A description of the issue and its impact.
 - Steps to reproduce or a proof of concept.
-- Affected components (web app, Worker API, a specific connector…).
+- Affected components (web app, API, worker, a specific connector, deployment…).
 
 We will acknowledge your report as soon as possible and keep you informed while we work on a fix.
 
@@ -25,13 +25,14 @@ We will acknowledge your report as soon as possible and keep you informed while 
 
 Of particular interest:
 
-- Server-side request forgery (SSRF) or using the Worker as an open HTTP proxy.
+- Server-side request forgery (SSRF) or using the API or worker as an open HTTP proxy.
 - Leakage of tracking URLs (they may act as access credentials) through logs, errors or analytics.
 - Secrets exposed in the repository or in the frontend bundle.
-- Cross-user data access once cloud mode exists.
-- Portal capture: the bookmarklet loading remote code or reading more than the visible page,
-  captured content rendered as HTML, or any path by which captured page contents could leave the
-  user's browser or be retained after parsing.
+- Cross-user data access, session handling and ORCID sign-in (CSRF, session fixation, open
+  redirects).
+- Portal credentials and portal sessions: any way to read them in clear outside the `worker`, in
+  logs, errors, backups or the API.
+- The server deployment: containers, the Cloudflare Tunnel, exposed services.
 
 When reporting, **do not include real tracking URLs, tokens or personal manuscript data**. Use
 redacted examples instead.

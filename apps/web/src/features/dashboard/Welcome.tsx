@@ -13,11 +13,11 @@ const principles = [
   },
   {
     title: 'Portal-first',
-    body: 'Automatic updates will come only from official portals: their APIs, your tracking links, or what you choose to send from a portal page you already see after signing in.',
+    body: 'Automatic updates will come only from official portals: their APIs, your tracking links, and (coming soon) portal accounts you choose to connect.',
   },
   {
     title: 'No passwords, no email',
-    body: 'PaperTrack never asks for your editorial-portal passwords and never reads your mailbox. Your sessions and cookies never leave your browser.',
+    body: 'PaperTrack never asks for your editorial-portal passwords and never reads your mailbox. Portal accounts will be optional and stored encrypted.',
   },
   {
     title: 'Transparent',

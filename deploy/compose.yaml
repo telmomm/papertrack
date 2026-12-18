@@ -1,0 +1,112 @@
+# PaperTrack server. From this folder:
+#   cp .env.example .env   # then fill it in
+#   docker compose up -d --build
+# Exposed to the Internet only through Cloudflare Tunnel (no open ports).
+name: papertrack
+
+x-app-env: &app-env
+  NODE_ENV: production
+  DATABASE_URL: postgres://papertrack:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/papertrack
+  PUBLIC_URL: ${PUBLIC_URL:?set PUBLIC_URL in .env}
+
+x-build: &build
+  context: ..
+  dockerfile: deploy/Dockerfile
+  args:
+    APP_VERSION: ${APP_VERSION:-dev}
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: papertrack
+      POSTGRES_USER: papertrack
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U papertrack -d papertrack']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks: [internal]
+
+  migrate:
+    build: { <<: *build, target: api }
+    image: papertrack-api:${APP_VERSION:-dev}
+    command: ['node', 'dist/migrate.js']
+    environment: *app-env
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: 'no'
+    networks: [internal]
+
+  api:
+    build: { <<: *build, target: api }
+    image: papertrack-api:${APP_VERSION:-dev}
+    restart: unless-stopped
+    environment: *app-env
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    read_only: true
+    tmpfs: [/tmp]
+    networks: [internal, edge]
+
+  worker:
+    build: { <<: *build, target: worker }
+    image: papertrack-worker:${APP_VERSION:-dev}
+    restart: unless-stopped
+    environment: *app-env
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    read_only: true
+    tmpfs: [/tmp]
+    # internal: database; egress: publisher portals.
+    networks: [internal, egress]
+
+  web:
+    build: { <<: *build, target: web }
+    image: papertrack-web:${APP_VERSION:-dev}
+    restart: unless-stopped
+    depends_on: [api]
+    networks: [edge]
+
+  backup:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      PGHOST: postgres
+      PGUSER: papertrack
+      PGDATABASE: papertrack
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+    volumes:
+      - ./backup/backup.sh:/backup.sh:ro
+      - ${BACKUP_DIR:-./backups}:/backups
+    entrypoint: ['/bin/sh', '/backup.sh']
+    depends_on:
+      postgres: { condition: service_healthy }
+    networks: [internal]
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: ['tunnel', '--no-autoupdate', 'run']
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
+    depends_on: [web]
+    networks: [edge, egress]
+    profiles: [tunnel]
+
+volumes:
+  postgres-data:
+
+networks:
+  # No Internet access: database, api, worker, migrations, backups.
+  internal:
+    internal: true
+  # web <-> api <-> cloudflared.
+  edge:
+  # Outbound Internet for the worker (portals) and cloudflared.
+  egress:

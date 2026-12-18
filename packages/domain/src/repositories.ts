@@ -4,7 +4,7 @@ import type { TrackedSubmission } from './submission.ts';
 
 /**
  * Persistence ports. The domain defines what it needs; storage packages
- * (IndexedDB now, D1 later) implement it. Implementations must validate
+ * (IndexedDB in the browser, PostgreSQL on the server) implement it. Implementations must validate
  * entities on write and keep the documented semantics.
  */
 

@@ -1,140 +1,100 @@
 # Roadmap
 
-Development is organized in two phases. Phase 1 delivers a working local-first app and proves
-that automatic tracking is feasible with at least one real connector. Phase 2 adds optional cloud
-persistence, scheduled tracking and multi-user capabilities.
+PaperTrack started as a browser-only app (Milestones 1–5 below). Following portals that require
+signing in (ScholarOne, SNAPP) needs a server, so development continues on a self-hosted,
+multi-user architecture ([ADR 0001](../adr/0001-self-hosted-server.md)) in milestones S1–S8.
 
 Legend: ✅ done · 🚧 in progress · ⏳ not started
 
-## Phase 1 — Local-first MVP and connector feasibility
+## Done: browser-only version
 
-**Goal:** publish a functional open-source web app with no mandatory sign-up, local data, and at
-least one real connector whose feasibility has been demonstrated.
+- **Milestone 1 — Repository foundation** ✅ pnpm monorepo, TypeScript, ESLint, Prettier, Vitest,
+  community files, CI (format, lint, typecheck, tests, build, audit, secret scan), deployment on
+  Cloudflare Workers static assets.
+- **Milestone 2 — Domain and local storage** ✅ `Manuscript`, `Submission`, `EditorialEvent`,
+  `TrackingSnapshot` ([data model](../data-model/README.md)), repository interfaces, IndexedDB
+  storage with versioned schema, JSON [export/import](../data-model/export-format.md), deletion.
+- **Milestone 3 — User interface** ✅ dashboard, manuscripts, submissions, manual events,
+  timeline (manual vs. automatic), empty/error/loading states, responsive layout. "Track a
+  submission" is the main entry point.
+- **Milestone 4 — Connector engine** ✅ connector contract and typed errors
+  (`packages/connector-core`); applying observations (fill empty fields, status events on change,
+  snapshots).
+- **Milestone 5 — Elsevier** ✅ the tracking link alone retrieves status, journal, title,
+  manuscript number, submission date and reviewer activity
+  ([connector](../connectors/elsevier-track-url.md)).
 
-### Milestone 1 — Repository foundation ✅
+A bookmarklet / paste-the-page capture for sign-in portals was built and then withdrawn: it was not
+practical for authors.
 
-- [x] Initialize the pnpm monorepo.
-- [x] Configure TypeScript, ESLint, Prettier and Vitest.
-- [x] Create the initial package structure (`apps/web`, `packages/domain`).
-- [x] Add README, LICENSE, CONTRIBUTING, SECURITY and CODE_OF_CONDUCT.
-- [x] Configure GitHub Actions (CI: format, lint, typecheck, tests, build, audit, secret scan).
-- [x] Create the public `papertrack` repository.
-- [x] Configure Cloudflare hosting (Worker with static assets + Workers Builds; replaces Pages).
-- [x] Publish a first screen of the application: https://papertrack.miguelmedinatelmo.workers.dev
+## Server version
 
-Acceptance criteria: `pnpm install` works from a clean clone · CI passes · the app deploys
-automatically · no secrets in the repository.
+### S1 — Server foundation 🚧
 
-### Milestone 2 — Domain and local storage ✅
+- [x] Monorepo restructured: `apps/api` (Hono), `apps/worker` (pg-boss), `packages/db` (Drizzle,
+      PostgreSQL schema and migrations).
+- [x] Docker images (`web`, `api`, `worker`) and Docker Compose stack with migrations, backups and
+      Cloudflare Tunnel ([deployment](../deployment/README.md)).
+- [x] `/api/v1/health`; database integration tests; CI builds the images.
+- [x] Architecture documents and ADRs.
+- [ ] First deployment on the server with the project's domain.
 
-- [x] Define `Manuscript`, `Submission`, `EditorialEvent` and `TrackingSnapshot`
-      ([data model](../data-model/README.md)).
-- [x] Define repository interfaces (`packages/domain`).
-- [x] Implement Dexie/IndexedDB storage (`packages/storage-local`).
-- [x] Versioned local schema (migrations).
-- [x] JSON export/import ([format](../data-model/export-format.md)).
-- [x] Local data deletion.
-- [x] Persistence tests.
+Acceptance: `docker compose --profile tunnel up -d` serves the app on the domain · health is `ok`
+· no open ports · no secrets in Git or images.
 
-Acceptance criteria: create, edit and delete manuscripts · several submissions per manuscript ·
-data persists across browser restarts · export and import a backup · works without an account.
-The "Your data" panel in the web app exposes counts, export, import, deletion and example data;
-full editing UI arrives in Milestone 3.
+### S2 — Accounts with ORCID ⏳
 
-### Milestone 3 — MVP user interface ✅
+ORCID OAuth sign-in (`/authenticate` scope), users and sessions in PostgreSQL, `__Host-` session
+cookie, sign-out, account page, account deletion (cascading).
 
-- [x] Dashboard: active, recently recorded and closed submissions.
-- [x] Manuscript list and detail; create, edit and delete.
-- [x] Create and edit submissions (several per manuscript).
-- [x] Manual event entry, including statuses with no normalized equivalent.
-- [x] Editorial timeline (manual vs. automatic entries are visually distinct).
-- [x] Empty, error, not-found and loading states.
-- [x] Responsive layout.
+Acceptance: sign in and out with ORCID · sessions expire and can be revoked · deleting the account
+deletes all its data.
 
-Acceptance criteria: users can manage the basic lifecycle of their submissions · unknown statuses
-are never turned into invented ones · manual and automatic events are distinguishable.
+### S3 — Data on the server ⏳
 
-### Milestone 4 — Worker and connector engine 🚧
+CRUD API for manuscripts, submissions and events with per-user isolation; the web app uses the API
+instead of IndexedDB; import of a file exported from the browser-only version; full export.
 
-Done: common connector contract and typed errors (`packages/connector-core`), applying
-observations (fill empty fields, status events on change, snapshots), browser runtime for
-endpoints that allow cross-origin calls. Still to do, needed when a connector cannot run in the
-browser and for Phase 2 scheduled tracking: Worker created with Wrangler; `/api/v1` API; Zod validation; common connector contract; connector
-registry; status normalizer; limits, timeouts and destination validation; Worker deployment.
+Acceptance: a user only ever sees their own data (tested) · the browser-only export imports
+without loss.
 
-Acceptance criteria: Worker deployed at a public URL · health endpoint available · contracts
-shared between frontend and backend · a test connector works with fixtures · the endpoint cannot
-be used as an open HTTP proxy.
+### S4 — Scheduled tracking; Elsevier in the worker ⏳
 
-### Milestone 5 — Real-world Elsevier test ✅
+Queues `schedule` and `check-submission`; Elsevier connector runs in `worker` (tracking links are
+sealed at rest); checks every 6 h, on demand at most every 10 min; history of checks.
 
-Done: see [Elsevier connector](../connectors/elsevier-track-url.md). The tracking page reads a
-public JSON endpoint that allows cross-origin calls, so the connector runs in the browser. Status,
-journal, title, manuscript number, submission date and reviewer activity are retrieved; decisions
-and production are not exposed by Elsevier's tracker.
+Acceptance: an Elsevier submission updates without the user opening the app · failures back off
+and are visible.
 
-Original plan: analyze an authorized tracking URL; identify the information visible to the author; determine
-whether it is reachable from Workers; document fields and limitations; implement the connector if
-feasible; anonymized fixtures; regression tests.
+### S5 — Portal accounts and credential vault ⏳
 
-Acceptance criteria: at least one real status is retrieved reproducibly (if the portal allows it)
-· the original status is preserved · a normalized status is produced only when a reliable mapping
-exists · evidence and observation date are recorded · inaccessible data is documented · if not
-feasible, the limitation is documented and the manual flow remains.
+Sealed credentials ([ADR 0002](../adr/0002-sealed-portal-credentials.md)); add, test, update and
+delete a portal account; "needs attention" state (2FA, CAPTCHA, wrong password); key rotation.
 
-### Milestone 6 — Portal capture for portals that require sign-in 🚧
+Acceptance: `api` cannot decrypt credentials · deleting an account deletes its secrets · logs
+contain no secrets.
 
-Done: `packages/portal-capture` (capture format, bookmarklet, reader contract,
-`portal_format_unrecognized`), `/import` page (bookmarklet and paste), preview with confirmation,
-matching by manuscript number, storage as `official_portal_capture`. See
-[portal capture](../connectors/portal-capture.md). Pending: the ScholarOne and SNAPP readers,
-which need anonymized real pages.
+### S6 — ScholarOne (IEEE and others) ⏳
 
-No extension: the author sends PaperTrack what they see. A "Send to PaperTrack" bookmarklet reads
-the visible text of the portal page and hands it to PaperTrack's import page with `postMessage`;
-or the author pastes the page. Portal reader contract; study, with anonymized real pages, what an author
-sees in ScholarOne (IEEE) and SNAPP (Springer Nature) and their terms of use; implement those
-readers if feasible, with fixtures; import screen with preview and confirmation; check the
-bookmarklet against each portal's content security policy and document blocks.
+Playwright in `worker`; sign in, list the author's submissions, read status and dates; anonymized
+fixtures; terms of use reviewed and documented.
 
-Acceptance criteria: a ScholarOne or SNAPP capture creates or updates submissions with original
-and normalized status (or infeasibility is documented) · nothing is saved without confirmation ·
-captured content never leaves the browser and is not retained · data arrives with source
-`official_portal_capture` and observation date · an unrecognized format yields a clear error,
-never invented data.
+### S7 — SNAPP (Springer Nature) ⏳
 
-### Milestone 7 — MVP release ⏳
+Same as S6 for SNAPP.
 
-Security review; privacy review; user documentation; developer documentation; initial release;
-issue and contribution templates.
+### S8 — Release ⏳
 
-## Phase 2 — Optional cloud, persistence and automatic tracking
+Security and privacy review, user documentation, cutover from the browser-only deployment, first
+tagged release.
 
-- **Milestone 8** — D1 and cloud persistence.
-- **Milestone 9** — Optional authentication.
-- **Milestone 10** — Cloud synchronization.
-- **Milestone 11** — Scheduled tracking (Cron Triggers).
-- **Milestone 12** — More connectors.
-- **Milestone 13** — Stabilization and community.
+## Definition of done (server version)
 
-## MVP definition of done
-
-- [x] The public repository can be cloned and built by following the README.
-- [x] CI runs lint, typecheck, tests and builds.
-- [x] Cloudflare (Workers static assets) publishes the application.
-- [ ] The Cloudflare Worker is deployed and its API is documented.
-- [x] Users can create and manage manuscripts locally.
-- [x] Users can attach several submissions to a manuscript.
-- [x] Users can record manual events.
-- [x] Users can browse a timeline.
-- [x] Users can export and import their data.
-- [ ] A common connector contract exists.
-- [ ] At least one connector is tested with fixtures.
-- [ ] Real-world feasibility of the Elsevier connector is proven, or documented as not feasible.
-- [ ] Portal capture (bookmarklet or paste) works for at least one sign-in portal (ScholarOne or
-      SNAPP), or infeasibility is documented.
-- [ ] Captures are parsed only in the browser and never retained.
-- [ ] URLs are validated to prevent SSRF and open-proxy abuse.
-- [ ] No secrets in the repository or the frontend.
+- [ ] The stack deploys from a clean clone with `deploy/.env` and one command.
+- [ ] Users sign in with ORCID; each user's data is isolated and can be exported and deleted.
+- [ ] Elsevier submissions are checked on a schedule.
+- [ ] At least one sign-in portal (ScholarOne or SNAPP) is followed automatically, or its
+      infeasibility is documented.
+- [ ] Portal credentials are sealed and can only be opened by `worker`.
+- [ ] No secrets in the repository, the images or the frontend.
 - [ ] Documentation explains the limitations of each portal.
-- [x] Local mode requires neither an account nor an available backend.

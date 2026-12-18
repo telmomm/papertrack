@@ -1,0 +1,153 @@
+import { sql } from 'drizzle-orm';
+import {
+  foreignKey,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  text,
+  timestamp,
+  unique,
+  uuid,
+} from 'drizzle-orm/pg-core';
+
+/*
+ * PostgreSQL schema. Entities mirror @papertrack/domain; every user-owned row
+ * carries `user_id`, and child rows reference their parent together with the
+ * user (composite keys), so the database itself refuses cross-user links.
+ * Deleting a user deletes everything they own.
+ *
+ * Date conventions: instants are `timestamptz`; values that may be a calendar
+ * date or an instant (submittedAt, occurredAt) are kept as ISO text so a date
+ * never shifts across time zones.
+ */
+
+const instant = (name: string) => timestamp(name, { withTimezone: true, mode: 'string' });
+
+const versioned = {
+  createdAt: instant('created_at').notNull(),
+  updatedAt: instant('updated_at').notNull(),
+  revision: integer('revision').notNull().default(0),
+};
+
+export const users = pgTable('users', {
+  id: uuid('id')
+    .primaryKey()
+    .default(sql`gen_random_uuid()`),
+  /** ORCID iD, e.g. 0000-0002-1825-0097. */
+  orcid: text('orcid').notNull().unique(),
+  displayName: text('display_name'),
+  createdAt: instant('created_at').notNull().defaultNow(),
+  lastLoginAt: instant('last_login_at'),
+});
+
+export const sessions = pgTable(
+  'sessions',
+  {
+    /** SHA-256 of the session token; the token itself is never stored. */
+    id: text('id').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    createdAt: instant('created_at').notNull().defaultNow(),
+    expiresAt: instant('expires_at').notNull(),
+  },
+  (table) => [
+    index('sessions_user_idx').on(table.userId),
+    index('sessions_expiry_idx').on(table.expiresAt),
+  ],
+);
+
+export const manuscripts = pgTable(
+  'manuscripts',
+  {
+    id: text('id').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    title: text('title'),
+    shortTitle: text('short_title'),
+    authors: jsonb('authors').$type<string[]>().notNull().default([]),
+    doi: text('doi'),
+    ...versioned,
+  },
+  (table) => [unique('manuscripts_user_id_key').on(table.userId, table.id)],
+);
+
+export const submissions = pgTable(
+  'submissions',
+  {
+    id: text('id').primaryKey(),
+    userId: uuid('user_id').notNull(),
+    manuscriptId: text('manuscript_id').notNull(),
+    journalName: text('journal_name'),
+    publisherId: text('publisher_id'),
+    platformId: text('platform_id'),
+    submissionReference: text('submission_reference'),
+    submittedAt: text('submitted_at'),
+    /** Personal tracking link. Sealed (encrypted) from Milestone S5. */
+    trackingUrl: text('tracking_url'),
+    ...versioned,
+  },
+  (table) => [
+    unique('submissions_user_id_key').on(table.userId, table.id),
+    foreignKey({
+      name: 'submissions_manuscript_fk',
+      columns: [table.userId, table.manuscriptId],
+      foreignColumns: [manuscripts.userId, manuscripts.id],
+    }).onDelete('cascade'),
+    index('submissions_manuscript_idx').on(table.manuscriptId),
+  ],
+);
+
+export const editorialEvents = pgTable(
+  'editorial_events',
+  {
+    id: text('id').primaryKey(),
+    userId: uuid('user_id').notNull(),
+    submissionId: text('submission_id').notNull(),
+    eventType: text('event_type'),
+    rawStatus: text('raw_status'),
+    occurredAt: text('occurred_at'),
+    observedAt: instant('observed_at').notNull(),
+    sourceType: text('source_type').notNull(),
+    sourceReference: text('source_reference'),
+    confidence: text('confidence').notNull(),
+    idempotencyKey: text('idempotency_key').notNull(),
+    note: text('note'),
+    metadata: jsonb('metadata').$type<Record<string, unknown>>().notNull().default({}),
+  },
+  (table) => [
+    unique('editorial_events_idempotency_key').on(table.userId, table.idempotencyKey),
+    foreignKey({
+      name: 'editorial_events_submission_fk',
+      columns: [table.userId, table.submissionId],
+      foreignColumns: [submissions.userId, submissions.id],
+    }).onDelete('cascade'),
+    index('editorial_events_submission_idx').on(table.submissionId),
+  ],
+);
+
+export const trackingSnapshots = pgTable(
+  'tracking_snapshots',
+  {
+    id: text('id').primaryKey(),
+    userId: uuid('user_id').notNull(),
+    submissionId: text('submission_id').notNull(),
+    connectorId: text('connector_id').notNull(),
+    observedAt: instant('observed_at').notNull(),
+    rawStatus: text('raw_status'),
+    normalizedStatus: text('normalized_status'),
+    sourceType: text('source_type').notNull(),
+    confidence: text('confidence').notNull(),
+    evidence: jsonb('evidence').$type<Record<string, string>>().notNull().default({}),
+  },
+  (table) => [
+    foreignKey({
+      name: 'tracking_snapshots_submission_fk',
+      columns: [table.userId, table.submissionId],
+      foreignColumns: [submissions.userId, submissions.id],
+    }).onDelete('cascade'),
+    index('tracking_snapshots_submission_idx').on(table.submissionId, table.observedAt),
+  ],
+);

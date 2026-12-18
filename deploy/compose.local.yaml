@@ -1,0 +1,5 @@
+# Local trial of the full stack without a tunnel: http://localhost:8080
+#   docker compose -f compose.yaml -f compose.local.yaml up -d --build
+services:
+  web:
+    ports: ['127.0.0.1:${WEB_PORT:-8080}:80']

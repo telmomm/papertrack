@@ -6,8 +6,8 @@ PaperTrack is an open-source web application project for bringing the tracking o
 
 ## Product principles
 
-- **Local-first:** designed to work without mandatory registration; local data stays in the user's browser.
-- **Privacy-first:** no editorial portal passwords.
+- **Self-hosted and open:** runs on the project's own server; anyone can run their own.
+- **Privacy-first:** sign-in with ORCID; portal accounts optional, credentials stored encrypted.
 - **No email integration:** no Gmail, Outlook, IMAP or mailbox analysis.
 - **Transparent tracking:** retain original statuses, observation dates, source and confidence.
 - **Cloud optional:** account and synchronisation are optional and explicit.

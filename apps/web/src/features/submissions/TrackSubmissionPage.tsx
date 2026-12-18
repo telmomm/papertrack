@@ -7,8 +7,7 @@ import {
   trackSubmission,
 } from '@papertrack/domain';
 import { type FormEvent, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router';
-import { BookmarkletInstructions } from '../import/BookmarkletLink.tsx';
+import { useNavigate, useSearchParams } from 'react-router';
 import { Button } from '../../components/Button.tsx';
 import { FormError, SelectField, TextField } from '../../components/Field.tsx';
 import { Card, Loading, PageHeader } from '../../components/Layout.tsx';
@@ -25,14 +24,14 @@ const PORTAL_NAMES: Record<string, string> = {
 
 const METHOD_LABEL: Record<Publisher['trackingMethod'], string> = {
   tracking_url: 'Tracking link',
-  portal_capture: 'Sign-in portal',
+  portal_account: 'Portal account',
   manual: 'Manual',
 };
 
 /**
  * The main entry point: start following a submission. The user picks the
  * publisher first, and the form asks for what that publisher offers (a
- * tracking link, a portal capture, or nothing). Manuscripts are implicit.
+ * tracking link, a portal account, or nothing). Manuscripts are implicit.
  */
 export function TrackSubmissionPage() {
   const manuscripts = useManuscripts();
@@ -188,18 +187,13 @@ function TrackSubmissionForm({
                   onChange={setManuscriptId}
                 />
               )}
-              {publisher.trackingMethod === 'portal_capture' && (
-                <div className="space-y-3 rounded-lg bg-brand-paper px-4 py-3 text-sm">
-                  <BookmarkletInstructions portal={PORTAL_NAMES[publisher.id] ?? 'the portal'} />
-                  <p>
-                    Or{' '}
-                    <Link to="/import" className="font-semibold underline">
-                      paste the page
-                    </Link>
-                    . Reading {PORTAL_NAMES[publisher.id] ?? 'this portal'} is still in development;
-                    meanwhile you can add the submission below and record changes by hand.
-                  </p>
-                </div>
+              {publisher.trackingMethod === 'portal_account' && (
+                <p className="rounded-lg bg-brand-paper px-4 py-3 text-sm">
+                  <strong>Coming soon:</strong> connect your{' '}
+                  {PORTAL_NAMES[publisher.id] ?? 'portal'} account once and PaperTrack will follow
+                  all your submissions there. Until then, add the submission below and record
+                  changes by hand.
+                </p>
               )}
             </div>
           )}

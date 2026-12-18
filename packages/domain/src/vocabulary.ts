@@ -55,8 +55,8 @@ export function isClosedEventType(value: NormalizedEventType | null): boolean {
 export const SOURCE_TYPES = [
   'official_api',
   'official_tracking_url',
-  /** Captured by the author from their own signed-in portal page (bookmarklet or paste). */
-  'official_portal_capture',
+  /** Read by the PaperTrack server from a portal, with the author's own account. */
+  'official_portal_session',
   'manual_user_input',
   'derived',
 ] as const;

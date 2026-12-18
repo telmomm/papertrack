@@ -4,44 +4,45 @@
 
 # PaperTrack
 
-**An open-source, local-first tracker for scientific manuscript submissions.**
+**An open-source tracker for the editorial status of scientific manuscript submissions.**
 
-PaperTrack gives researchers a single view of the editorial status of every manuscript they have
-submitted to journals and publishers: current status, history of editorial events, and review
-times. When a publisher's portal allows it, status updates can be fetched automatically.
+Add a submission — or connect your account on a publisher's portal — and PaperTrack follows its
+editorial status for you: current status, history of editorial events and review times, updated
+in the background.
 
-> **Status:** early development (Phase 1 — local-first MVP). Not ready for real use yet.
-> See the [roadmap](docs/roadmap/README.md).
+> **Status:** early development. The architecture moved from a browser-only app to a self-hosted
+> server (see [ADR 0001](docs/adr/0001-self-hosted-server.md)); the [roadmap](docs/roadmap/README.md)
+> tracks progress. Not ready for real use yet.
 >
-> **Live preview:** https://papertrack.miguelmedinatelmo.workers.dev
+> **Live preview (browser-only version):** https://papertrack.miguelmedinatelmo.workers.dev
 
 ## Principles
 
-- **Local-first.** Works without an account. Your data lives in your browser (IndexedDB).
-- **Optional cloud.** Accounts and cross-device sync will be opt-in, and the local experience never
-  depends on them.
-- **Portal-first.** Automatic data comes only from official submission/tracking portals: their
-  official APIs, tracking URLs you are authorized to use, or — when you choose to send it — what
-  you can already see as an author in a portal after signing in.
+- **Automatic tracking first.** Adding a submission asks for as little as possible: a tracking link
+  or a portal account. Journal, title, manuscript number and status come from the portal.
+- **Official author sources only.** Data comes from what the author can see: official APIs,
+  personal tracking links, and the author's own pages on submission portals — never editor or
+  reviewer areas.
+- **Read only.** PaperTrack never submits forms, answers invitations or acts on a portal.
+- **Portal credentials are optional and sealed.** Only asked for portals without tracking links,
+  encrypted so that only the background worker can read them, never shown or logged, deletable at
+  any time.
 - **No email integration.** PaperTrack never reads your mailbox.
-- **No editorial-portal passwords.** Ever. PaperTrack never signs in for you and never reads
-  cookies or session tokens.
-- **Web app only, no extension.** For portals that require signing in (ScholarOne, SNAPP,
-  Editorial Manager…) you send PaperTrack what you see, with a "Send to PaperTrack" bookmarklet or
-  by pasting the page. It is read in your browser and never sent to a server.
-- **Transparency.** Every observed status keeps its source, observation date and confidence level.
-  Publisher wording is always preserved; it is only normalized when there is a reliable mapping.
+- **Transparency.** Every status keeps its source, observation date, original wording and
+  confidence. An unknown status is never turned into an invented one.
+- **Your data.** Full JSON export and complete account deletion.
 
 ## Architecture at a glance
 
-| Layer         | Technology                                |
-| ------------- | ----------------------------------------- |
-| Web app       | React + TypeScript + Vite, Tailwind CSS   |
-| Local storage | IndexedDB (Dexie)                         |
-| API           | Cloudflare Workers                        |
-| Cloud data    | Cloudflare D1 (SQLite) — Phase 2          |
-| Hosting       | Cloudflare Workers (static assets)        |
-| Tooling       | pnpm workspaces, ESLint, Prettier, Vitest |
+| Layer    | Technology                                                    |
+| -------- | ------------------------------------------------------------- |
+| Web app  | React + TypeScript + Vite, Tailwind CSS                       |
+| API      | Node.js 24 + Hono                                             |
+| Worker   | Node.js 24, pg-boss job queue, Playwright for portals         |
+| Database | PostgreSQL 17 (Drizzle ORM)                                   |
+| Sign-in  | ORCID                                                         |
+| Hosting  | Self-hosted with Docker Compose, exposed by Cloudflare Tunnel |
+| Tooling  | pnpm workspaces, ESLint, Prettier, Vitest                     |
 
 More detail in [docs/architecture](docs/architecture/README.md).
 
@@ -49,37 +50,41 @@ More detail in [docs/architecture](docs/architecture/README.md).
 
 ```text
 apps/
-  web/            React single-page application (served by a Cloudflare Worker)
+  web/                 React single-page application
+  api/                 HTTP API (/api/v1)
+  worker/              Background jobs: scheduled checks, connectors
 packages/
-  domain/         Domain model, schemas and repository interfaces
-  storage-local/  Local-first storage in IndexedDB (Dexie)
-docs/             Architecture, roadmap, development and deployment docs
-  brand-marketing-kit/  Logos, icons, brand guidelines and launch material
+  domain/              Domain model, schemas, vocabulary, publisher catalogue
+  connector-core/      Connector contract and how observations are applied
+  db/                  PostgreSQL schema and migrations (Drizzle)
+  storage-local/       Browser storage (IndexedDB) — kept to migrate existing data
+connectors/
+  elsevier-track-url/  Elsevier "Track your submission"
+deploy/                Dockerfile, compose files, Caddy, backups
+docs/                  Architecture, ADRs, roadmap, development and deployment
 ```
-
-New packages (Worker, connectors, storage…) are added when a milestone needs them, not before.
 
 ## Getting started
 
-Requirements: **Node.js 24 LTS** (see `.nvmrc`; 22.22+ also works, Node 23 does not) and **pnpm 10** (the exact version
-is pinned in `package.json` and can be activated with `corepack enable`).
+Requirements: **Node.js 24 LTS** (see `.nvmrc`), **pnpm 10** (`corepack enable`) and **Docker**.
 
 ```sh
 git clone https://github.com/telmomm/papertrack.git
 cd papertrack
 pnpm install
-pnpm dev          # start the web app at http://localhost:5173
+cp .env.example .env
+docker compose -f deploy/compose.dev.yaml up -d   # PostgreSQL for development
+pnpm dev                                           # web :5173, api :3000, worker
 ```
 
-Other useful scripts:
+Run the whole stack in containers instead:
 
 ```sh
-pnpm check        # everything CI runs: format, lint, typecheck, tests, build
-pnpm test         # unit tests
-pnpm build        # production build
+cd deploy && cp .env.example .env   # fill in POSTGRES_PASSWORD and PUBLIC_URL
+docker compose -f compose.yaml -f compose.local.yaml up -d --build   # http://localhost:8080
 ```
 
-See [docs/development](docs/development/README.md) for details.
+See [docs/development](docs/development/README.md) and [docs/deployment](docs/deployment/README.md).
 
 ## Contributing
 

@@ -10,7 +10,7 @@ Track your scientific manuscripts. PaperTrack brings the status and history of y
 
 ## Long description
 
-Managing several manuscripts submitted to different journals can mean checking different portals, reconstructing dates and maintaining spreadsheets by hand. PaperTrack aims to simplify this with a unified record of manuscripts, submissions, editorial events and personal metrics. Local mode requires no account; cloud synchronisation will be optional and explicit. Automatic information will only come from official portals, official APIs or tracking URLs that are authorised and technically accessible. Every observation must keep its date, provenance and confidence.
+Managing several manuscripts submitted to different journals can mean checking different portals, reconstructing dates and maintaining spreadsheets by hand. PaperTrack aims to simplify this with a unified record of manuscripts, submissions, editorial events and personal metrics. Researchers sign in with ORCID; connecting a portal account is optional. Automatic information will only come from official portals, official APIs or tracking URLs that are authorised and technically accessible. Every observation must keep its date, provenance and confidence.
 
 ## Audiences
 
@@ -21,11 +21,11 @@ Managing several manuscripts submitted to different journals can mean checking d
 
 ## Differentiators
 
-- No mandatory registration for local use.
-- No editorial-portal passwords.
-- No email integration and no browser extension; PaperTrack never sees your password.
+- Sign in with ORCID; no new password to remember.
+- Optional portal accounts, with credentials sealed so that only the tracking process can use them.
+- No email integration and no browser extension.
 - Traceability of source, date and confidence.
-- Cloud is optional and explicit.
+- Export and delete all your data at any time.
 
 ## CTA
 
@@ -34,7 +34,7 @@ Explore the project · View the roadmap · Contribute on GitHub
 ## FAQ
 
 **Is it affiliated with publishers?** No, it is independent.
-**Do I need an account?** Not for the planned local mode.
+**Do I need an account?** Yes, sign-in with ORCID.
 **Does it read my email?** No; Gmail, Outlook, IMAP and email analysis are out of scope.
-**Does it store editorial passwords?** No.
+**Does it store editorial passwords?** Only if you connect a portal account; they are encrypted and used only to read your own submissions.
 **Does it update every submission automatically?** No. It depends on authorised and technically viable mechanisms.

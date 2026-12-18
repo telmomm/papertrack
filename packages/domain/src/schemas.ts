@@ -72,7 +72,7 @@ export type Manuscript = z.infer<typeof ManuscriptSchema>;
 export const SubmissionSchema = z.object({
   id: IdSchema,
   manuscriptId: IdSchema,
-  /** Optional: may be unknown when tracking starts from a link or a portal capture. */
+  /** Optional: may be unknown when tracking starts from a link or a portal account. */
   journalName: optionalText(300),
   /** Identifier of the publisher (e.g. `elsevier`), when known. */
   publisherId: optionalText(100),

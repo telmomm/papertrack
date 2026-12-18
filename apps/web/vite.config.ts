@@ -11,6 +11,8 @@ const VENDOR_CHUNKS: Record<string, readonly string[]> = {
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  // In development the API runs separately (pnpm --filter @papertrack/api dev).
+  server: { proxy: { '/api': 'http://127.0.0.1:3000' } },
   build: {
     sourcemap: true,
     rollupOptions: {

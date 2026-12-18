@@ -12,10 +12,10 @@ An open-source web application that brings together the tracking of scientific m
 
 ## Pillars
 
-- **Local-first:** useful without registration; personal data is stored locally on the device.
-- **Privacy-first:** never asks for editorial-portal passwords and never integrates with mailboxes.
+- **Self-hosted and open:** runs on the project's own server; anyone can run their own.
+- **Privacy-first:** sign-in with ORCID, minimal personal data, never integrates with mailboxes; portal accounts are optional and their credentials are stored encrypted.
 - **Transparency:** preserves provenance, observation date and confidence level.
-- **Cloud optional:** account and synchronisation are optional and explicit.
+- **Your data:** export and delete everything at any time.
 - **Open source:** behaviour that anyone can inspect.
 
 ## Personality and tone
@@ -46,4 +46,4 @@ Use the horizontal logo on light backgrounds and the square icon for favicons an
 
 ## Boundaries
 
-Do not claim access to every portal, real-time updates, or retrieval of data that portals do not expose. Connectors depend on official APIs or authorised URLs and on their technical feasibility. Do not suggest email integration or password storage. PaperTrack has no browser extension; for sign-in portals the author sends what they see (bookmarklet or paste).
+Do not claim access to every portal, real-time updates, or retrieval of data that portals do not expose. Connectors depend on official APIs or authorised URLs and on their technical feasibility. Do not suggest email integration. PaperTrack has no browser extension; for sign-in portals the author can connect their portal account, whose credentials are stored encrypted and used only to read their own submissions.

@@ -55,8 +55,8 @@ export function AutomaticTracking({ submission }: { submission: Submission }) {
         <p className="mt-2 text-sm text-brand-slate">
           {publisher?.trackingMethod === 'tracking_url'
             ? 'Add your tracking link (Edit) so PaperTrack can read the status.'
-            : publisher?.trackingMethod === 'portal_capture'
-              ? 'Coming soon: send your portal page to PaperTrack with a bookmark or by pasting it. Until then, record events manually.'
+            : publisher?.trackingMethod === 'portal_account'
+              ? 'Coming soon: connect your portal account and PaperTrack will follow this submission. Until then, record events manually.'
               : 'No automatic tracking for this publisher yet. Record events manually.'}
         </p>
       </Card>

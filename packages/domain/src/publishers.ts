@@ -7,15 +7,15 @@
  * that depends on a verified connector.
  */
 
-export const TRACKING_METHODS = ['tracking_url', 'portal_capture', 'manual'] as const;
+export const TRACKING_METHODS = ['tracking_url', 'portal_account', 'manual'] as const;
 
 /**
  * - `tracking_url`: the publisher gives authors a personal link that shows the
  *   status without signing in. PaperTrack can store it (and, once a connector
  *   is verified, read it from the Worker).
- * - `portal_capture`: the portal requires signing in. The author sends
- *   PaperTrack what they see in their own session, with the bookmarklet or by
- *   pasting the page. PaperTrack never asks for passwords or logs in.
+ * - `portal_account`: the portal requires signing in. The author connects
+ *   their portal account once; the PaperTrack server signs in with it (read
+ *   only) and follows every submission in that account.
  * - `manual`: no supported mechanism yet; the user records changes by hand.
  */
 export type TrackingMethod = (typeof TRACKING_METHODS)[number];
@@ -48,10 +48,10 @@ export const PUBLISHERS: readonly Publisher[] = [
   {
     id: 'ieee',
     name: 'IEEE',
-    trackingMethod: 'portal_capture',
+    trackingMethod: 'portal_account',
     trackingUrlHosts: [],
     guidance:
-      'IEEE journals use ScholarOne, which requires signing in. Open your author dashboard and send it to PaperTrack with the bookmarklet, or paste the page.',
+      'IEEE journals use ScholarOne, which requires signing in. Connect your ScholarOne account and PaperTrack will follow your submissions (coming soon).',
   },
   {
     id: 'mdpi',
@@ -63,10 +63,10 @@ export const PUBLISHERS: readonly Publisher[] = [
   {
     id: 'springer-nature',
     name: 'Springer Nature',
-    trackingMethod: 'portal_capture',
+    trackingMethod: 'portal_account',
     trackingUrlHosts: [],
     guidance:
-      'Springer Nature journals use SNAPP or Editorial Manager, which require signing in. Open your submissions page and send it to PaperTrack with the bookmarklet, or paste the page.',
+      'Springer Nature journals use SNAPP or Editorial Manager, which require signing in. Connect your Springer Nature account and PaperTrack will follow your submissions (coming soon).',
   },
   {
     id: 'wiley',

@@ -4,11 +4,10 @@ import type { Confidence, NormalizedEventType, SourceType } from '@papertrack/do
  * Where a connector runs:
  * - `browser`: in the web app, calling an official endpoint that allows it
  *   (CORS). Nothing passes through PaperTrack servers.
- * - `worker`: in the Cloudflare Worker (endpoints that cannot be called from
- *   a browser, scheduled tracking).
- * - `capture`: parses what the author captured from a sign-in portal.
+ * - `worker`: in the PaperTrack server's worker process (scheduled tracking,
+ *   endpoints a browser cannot call, portal accounts).
  */
-export type ConnectorRuntime = 'browser' | 'worker' | 'capture';
+export type ConnectorRuntime = 'browser' | 'worker';
 
 /** Connectors never produce manual data. */
 export type ObservedSourceType = Exclude<SourceType, 'manual_user_input'>;

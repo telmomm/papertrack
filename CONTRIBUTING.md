@@ -8,17 +8,16 @@ PaperTrack has a few non-negotiable product rules. Pull requests that break them
 merged:
 
 - No email integration (Gmail, Outlook, IMAP, notifications…).
-- No storage or collection of editorial-portal passwords, and no automated logins.
-- No browser extension. Sign-in portals are covered by portal capture (a bookmarklet or pasting
-  the page), always started by the user. The bookmarklet only reads the visible text of the
-  current page, loads no remote code, makes no network requests and only opens PaperTrack;
-  captures are parsed in the browser and discarded.
+- No browser extension and nothing installed on the user's computer.
+- Portal credentials are only stored when the author connects a portal account, sealed as
+  described in [ADR 0002](docs/adr/0002-sealed-portal-credentials.md), only opened by the
+  `worker`, and never logged. Connectors only read; they never submit, edit or reply.
 - No bypassing of CAPTCHAs, MFA, rate limits or anti-bot controls.
 - Connectors only use official APIs, tracking URLs the user is authorized to use, pages the
-  author captures from their own signed-in session (portal readers), or other mechanisms
+  author sees in their own portal account, or other mechanisms
   explicitly supported by the provider. A portal whose terms forbid automated reading is not
   supported.
-- The app must remain fully usable locally, without an account or backend.
+- Every user's data is isolated, exportable and deletable.
 
 ## Development workflow
 
@@ -34,7 +33,7 @@ Keep pull requests focused: one logical change per PR is much easier to review.
 
 - TypeScript everywhere, with `strict` settings.
 - Formatting is handled by Prettier (`pnpm format`); linting by ESLint (`pnpm lint`).
-- Domain logic and connectors must not depend on React, Dexie, D1 or Cloudflare-specific APIs.
+- Domain logic and connectors must not depend on React, Hono, PostgreSQL or Docker.
 - Code, comments, documentation and commit messages are written in English.
 
 ## Commit messages

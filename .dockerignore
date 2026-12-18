@@ -1,0 +1,13 @@
+**/node_modules
+**/dist
+**/coverage
+**/.wrangler
+.git
+.github
+.claude
+.env
+.env.*
+deploy/.env
+*.webarchive
+papertrack-arquitectura-roadmap*.md
+docs/brand-marketing-kit

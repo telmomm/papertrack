@@ -71,7 +71,7 @@ The current status of a submission is **derived** from its events (`latestEvent`
 | `rawStatus`       | string \| null                                                                                         | Original wording, always preserved when available |
 | `occurredAt`      | date \| instant \| null                                                                                | When it happened, according to the source         |
 | `observedAt`      | instant                                                                                                | When PaperTrack observed or recorded it           |
-| `sourceType`      | `official_api` · `official_tracking_url` · `official_portal_capture` · `manual_user_input` · `derived` |                                                   |
+| `sourceType`      | `official_api` · `official_tracking_url` · `official_portal_session` · `manual_user_input` · `derived` |                                                   |
 | `sourceReference` | string \| null                                                                                         | e.g. connector id                                 |
 | `confidence`      | `confirmed` · `inferred` · `manual` · `unknown`                                                        |                                                   |
 | `idempotencyKey`  | string                                                                                                 | Unique; prevents duplicates across repeated syncs |
@@ -111,8 +111,11 @@ key/values — never full HTML, never tokens).
 Repository interfaces ([`repositories.ts`](../../packages/domain/src/repositories.ts)) are defined
 by the domain. Implementations:
 
-- [`packages/storage-local`](../../packages/storage-local/src) — IndexedDB via Dexie (Phase 1).
-- Cloudflare D1 — Phase 2.
+- [`packages/storage-local`](../../packages/storage-local/src) — IndexedDB via Dexie (browser-only
+  version; kept to import its data).
+- [`packages/db`](../../packages/db/src/schema.ts) — PostgreSQL on the server (Drizzle). The same
+  tables plus `users` and `sessions`; every row carries `user_id`, and child rows reference their
+  parent together with `user_id`, so the database itself rejects links across users.
 
 Semantics every implementation must keep: validation on write, referential integrity, cascading
 deletes (manuscript → submissions → events and snapshots) in a single transaction, idempotent event

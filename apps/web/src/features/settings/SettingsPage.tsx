@@ -13,10 +13,7 @@ export function SettingsPage() {
             It does not ask for, or store, your editorial-portal passwords, and never signs in for
             you.
           </li>
-          <li>
-            There is no browser extension. For portals that require signing in, you send what you
-            see (bookmarklet or paste); it is read in your browser and never sent to a server.
-          </li>
+          <li>There is no browser extension, and nothing is installed on your computer.</li>
           <li>It does not read your email.</li>
           <li>It does not send your manuscripts to any server: there is no account yet.</li>
           <li>
