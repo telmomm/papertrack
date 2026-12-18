@@ -5,6 +5,7 @@ import {
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   unique,
@@ -61,7 +62,8 @@ export const sessions = pgTable(
 export const manuscripts = pgTable(
   'manuscripts',
   {
-    id: text('id').primaryKey(),
+    /** Chosen by the client; unique per user (primary key with user_id). */
+    id: text('id').notNull(),
     userId: uuid('user_id')
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
@@ -71,13 +73,17 @@ export const manuscripts = pgTable(
     doi: text('doi'),
     ...versioned,
   },
-  (table) => [unique('manuscripts_user_id_key').on(table.userId, table.id)],
+  (table) => [
+    primaryKey({ columns: [table.userId, table.id] }),
+    unique('manuscripts_user_id_key').on(table.userId, table.id),
+  ],
 );
 
 export const submissions = pgTable(
   'submissions',
   {
-    id: text('id').primaryKey(),
+    /** Chosen by the client; unique per user (primary key with user_id). */
+    id: text('id').notNull(),
     userId: uuid('user_id').notNull(),
     manuscriptId: text('manuscript_id').notNull(),
     journalName: text('journal_name'),
@@ -90,6 +96,7 @@ export const submissions = pgTable(
     ...versioned,
   },
   (table) => [
+    primaryKey({ columns: [table.userId, table.id] }),
     unique('submissions_user_id_key').on(table.userId, table.id),
     foreignKey({
       name: 'submissions_manuscript_fk',
@@ -103,7 +110,8 @@ export const submissions = pgTable(
 export const editorialEvents = pgTable(
   'editorial_events',
   {
-    id: text('id').primaryKey(),
+    /** Chosen by the client; unique per user (primary key with user_id). */
+    id: text('id').notNull(),
     userId: uuid('user_id').notNull(),
     submissionId: text('submission_id').notNull(),
     eventType: text('event_type'),
@@ -118,6 +126,7 @@ export const editorialEvents = pgTable(
     metadata: jsonb('metadata').$type<Record<string, unknown>>().notNull().default({}),
   },
   (table) => [
+    primaryKey({ columns: [table.userId, table.id] }),
     unique('editorial_events_idempotency_key').on(table.userId, table.idempotencyKey),
     foreignKey({
       name: 'editorial_events_submission_fk',
@@ -131,7 +140,8 @@ export const editorialEvents = pgTable(
 export const trackingSnapshots = pgTable(
   'tracking_snapshots',
   {
-    id: text('id').primaryKey(),
+    /** Chosen by the client; unique per user (primary key with user_id). */
+    id: text('id').notNull(),
     userId: uuid('user_id').notNull(),
     submissionId: text('submission_id').notNull(),
     connectorId: text('connector_id').notNull(),
@@ -143,6 +153,7 @@ export const trackingSnapshots = pgTable(
     evidence: jsonb('evidence').$type<Record<string, string>>().notNull().default({}),
   },
   (table) => [
+    primaryKey({ columns: [table.userId, table.id] }),
     foreignKey({
       name: 'tracking_snapshots_submission_fk',
       columns: [table.userId, table.submissionId],

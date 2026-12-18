@@ -111,15 +111,19 @@ key/values — never full HTML, never tokens).
 Repository interfaces ([`repositories.ts`](../../packages/domain/src/repositories.ts)) are defined
 by the domain. Implementations:
 
-- [`packages/storage-local`](../../packages/storage-local/src) — IndexedDB via Dexie (browser-only
-  version; kept to import its data).
-- [`packages/db`](../../packages/db/src/schema.ts) — PostgreSQL on the server (Drizzle). The same
-  tables plus `users` and `sessions`; every row carries `user_id`, and child rows reference their
-  parent together with `user_id`, so the database itself rejects links across users.
+- [`packages/storage-local`](../../packages/storage-local/src) — IndexedDB via Dexie: this
+  browser, without an account.
+- [`packages/db`](../../packages/db/src/pg-store.ts) — PostgreSQL on the server (Drizzle), one
+  store per user. The same tables plus `users` and `sessions`; ids are chosen by the client, so
+  primary keys are `(user_id, id)`, and child rows reference their parent together with
+  `user_id`: the database itself rejects links across users.
+- [`packages/storage-remote`](../../packages/storage-remote/src) — the web app's view of the
+  server store, over `/api/v1/data`.
 
 Semantics every implementation must keep: validation on write, referential integrity, cascading
 deletes (manuscript → submissions → events and snapshots) in a single transaction, idempotent event
-appends, atomic import.
+appends, atomic import. They are written down as tests in
+[`store-contract.ts`](../../packages/domain/src/store-contract.ts), which every implementation runs.
 
 ### Local schema versions
 

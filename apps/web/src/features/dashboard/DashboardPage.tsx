@@ -3,6 +3,8 @@ import { Link } from 'react-router';
 import { ButtonLink } from '../../components/Button.tsx';
 import { Card, EmptyState, Loading, PageHeader, SectionTitle } from '../../components/Layout.tsx';
 import { useOverview } from '../../data/hooks.ts';
+import { useSession } from '../../data/session.ts';
+import { MoveLocalData } from '../account/MoveLocalData.tsx';
 import { manuscriptLabel, submissionLabel } from '../../data/summaries.ts';
 import { formatDate } from '../../lib/dates.ts';
 import { StatusBadge } from '../status/StatusBadge.tsx';
@@ -13,6 +15,8 @@ const RECENT_EVENTS = 6;
 
 export function DashboardPage() {
   const overview = useOverview();
+  const { state: session } = useSession();
+  const signedIn = session.status === 'ready' && session.user !== null;
 
   const view = useMemo(() => {
     if (!overview) return null;
@@ -30,7 +34,14 @@ export function DashboardPage() {
   }, [overview]);
 
   if (!overview || !view) return <Loading />;
-  if (overview.manuscripts.length === 0) return <Welcome />;
+  if (overview.manuscripts.length === 0) {
+    return (
+      <div className="space-y-6">
+        {signedIn && <MoveLocalData />}
+        <Welcome />
+      </div>
+    );
+  }
 
   const stats = [
     { label: 'Active submissions', value: view.active.length },

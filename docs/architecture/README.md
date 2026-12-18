@@ -59,6 +59,14 @@ origin.
 | `GET /auth/orcid/callback` | ORCID returns here; creates the session                               |
 | `POST /auth/logout`        | Ends the session                                                      |
 | `DELETE /account`          | Deletes the user and all their data                                   |
+| `/data/…`                  | The signed-in user's data (below)                                     |
+
+The `/data` routes mirror the store interface (`PaperTrackStore`), one route per operation:
+`manuscripts`, `submissions`, `tracked`, `events`, `snapshots` and `observations` (list, get,
+`PUT` to insert or replace, append, delete), `GET /data/export`, `PUT /data` (replace everything
+with a validated export) and `DELETE /data`. They need a session and act only on that user's rows;
+validation errors answer `400` with the list of issues, missing records `404`, rule violations
+`409`.
 
 Sign-in uses ORCID's `/authenticate` scope: it proves who the user is and nothing else; the ORCID
 access token is not kept. Sessions are random 256-bit tokens in a `__Host-pt_session` cookie; the
@@ -151,9 +159,11 @@ Decisions:
 
 - **Routing:** React Router (data router). Caddy serves `index.html` for unknown paths, so deep
   links work.
-- **Data:** until Milestone S3 pages read IndexedDB through `dexie-react-hooks` live queries; S3
-  replaces the store with API calls behind the same hooks. Writes always go through domain
-  functions, which validate them.
+- **Data:** pages use one store (`data/store.ts`) that forwards to the account on the server when
+  signed in (`packages/storage-remote`) or to this browser's IndexedDB otherwise. Hooks
+  (`useStoreQuery`) reload after every change made through the app, after changes to this
+  browser's data in another tab, and when the user signs in or out. Writes always go through
+  domain functions, and every store validates them again.
 - **Derived state:** a submission's current status, whether it is closed, and its last activity
   are computed from its events (`data/summaries.ts`), never stored.
 - **UI kit:** a handful of local components instead of a component library. Confirmations use the

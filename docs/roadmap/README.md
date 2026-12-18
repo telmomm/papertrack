@@ -55,10 +55,17 @@ Acceptance: `docker compose --profile tunnel up -d` serves the app on the domain
 Acceptance: sign in and out with ORCID · sessions expire and can be revoked · deleting the account
 deletes all its data.
 
-### S3 — Data on the server ⏳
+### S3 — Data on the server ✅
 
-CRUD API for manuscripts, submissions and events with per-user isolation; the web app uses the API
-instead of IndexedDB; import of a file exported from the browser-only version; full export.
+- [x] PostgreSQL store for each user (`packages/db`), primary keys `(user_id, id)`.
+- [x] `/api/v1/data` routes mirroring the store; the web app's remote store
+      (`packages/storage-remote`) calls them.
+- [x] Signed in, the app reads and writes the account; signed out, this browser (no account
+      needed).
+- [x] "Move to my account" copies the data kept in the browser into the account; export and import
+      work on the account.
+- [x] One behaviour test suite (`@papertrack/domain/store-contract`) runs against IndexedDB,
+      PostgreSQL and the HTTP API.
 
 Acceptance: a user only ever sees their own data (tested) · the browser-only export imports
 without loss.

@@ -8,16 +8,16 @@ import { requestPersistentStorage, store } from '../../data/store.ts';
 
 const principles = [
   {
-    title: 'Local-first',
-    body: 'Your manuscripts and submissions are stored in this browser. No account is required.',
+    title: 'Your data, your choice',
+    body: 'Use PaperTrack in this browser without an account, or sign in with ORCID to keep your submissions in your account, on any device.',
   },
   {
     title: 'Portal-first',
     body: 'Automatic updates will come only from official portals: their APIs, your tracking links, and (coming soon) portal accounts you choose to connect.',
   },
   {
-    title: 'No passwords, no email',
-    body: 'PaperTrack never asks for your editorial-portal passwords and never reads your mailbox. Portal accounts will be optional and stored encrypted.',
+    title: 'No email, no extension',
+    body: 'PaperTrack never reads your mailbox and installs nothing. Connecting a portal account will be optional, with its password stored encrypted.',
   },
   {
     title: 'Transparent',
@@ -25,7 +25,7 @@ const principles = [
   },
 ] as const;
 
-const pills = ['Privacy-first', 'Local-first', 'Cloud optional', 'Open source'] as const;
+const pills = ['Privacy-first', 'No account needed', 'Sign in with ORCID', 'Open source'] as const;
 
 /** First-run screen, shown while there is no data. */
 export function Welcome() {
@@ -54,7 +54,7 @@ export function Welcome() {
         </h1>
         <p className="mt-5 max-w-2xl text-lg text-[#d9eef7]">
           Choose the publisher, add your tracking link, and follow every editorial status in one
-          clear view. Your data stays in your browser.
+          clear view.
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
           <ButtonLink to="/track" className="bg-brand-teal text-[#06243d] hover:bg-[#42d5ef]">

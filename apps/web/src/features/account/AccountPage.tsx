@@ -6,6 +6,7 @@ import { FormError } from '../../components/Field.tsx';
 import { Card, Loading, PageHeader } from '../../components/Layout.tsx';
 import { buttonClasses } from '../../components/styles.ts';
 import { signInUrl, useSession, type SessionUser } from '../../data/session.ts';
+import { MoveLocalData } from './MoveLocalData.tsx';
 import { OrcidIcon } from './OrcidIcon.tsx';
 
 const SIGN_IN_ERRORS: Record<string, string> = {
@@ -92,7 +93,7 @@ function SignedIn({ user }: { user: SessionUser }) {
   async function onDelete() {
     const confirmed = await confirm({
       title: 'Delete your PaperTrack account?',
-      body: 'Your account and everything stored with it on the server are deleted. This cannot be undone. Data kept in this browser is not affected.',
+      body: 'Your account and all its manuscripts, submissions and events are deleted from the server. This cannot be undone: export a backup first (Settings) if you may need it.',
       confirmLabel: 'Delete account',
       tone: 'danger',
     });
@@ -114,15 +115,12 @@ function SignedIn({ user }: { user: SessionUser }) {
             <OrcidIcon /> https://orcid.org/{user.orcid}
           </a>
         </div>
-        <p className="text-sm text-brand-slate">
-          Your manuscripts are still kept in this browser. They move to your account in the next
-          version, with an import of what you already have.
-        </p>
         <Button variant="secondary" disabled={busy} onClick={() => void run(signOut)}>
           Sign out
         </Button>
         {error && <FormError>{error}</FormError>}
       </Card>
+      <MoveLocalData />
       <Card className="space-y-3 p-6">
         <h2 className="text-lg font-bold">Delete account</h2>
         <p className="text-sm text-brand-slate">

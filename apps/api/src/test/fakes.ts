@@ -2,6 +2,7 @@ import type { AccountUser, AuthStore } from '@papertrack/db';
 import { createApp } from '../app.ts';
 import type { AuthOptions } from '../auth/routes.ts';
 import type { OrcidClient } from '../auth/orcid.ts';
+import type { StoreFactory } from '../data/routes.ts';
 
 /** In-memory AuthStore with the same semantics as the PostgreSQL one. */
 export function memoryAuthStore(now: () => Date = () => new Date()) {
@@ -68,12 +69,18 @@ export function fakeOrcid(identity = { orcid: '0000-0002-1825-0097', name: 'Ada 
 
 export const PUBLIC_URL = 'https://papertrack.example';
 
-export function testApp(overrides: Partial<AuthOptions> = {}) {
+export function testApp(
+  overrides: Partial<AuthOptions> = {},
+  storeFor: StoreFactory = () => {
+    throw new Error('no data store in this test');
+  },
+) {
   const memory = memoryAuthStore(overrides.now);
   const orcid = fakeOrcid();
   const app = createApp({
     version: 'test',
     pingDatabase: async () => true,
+    storeFor,
     auth: {
       store: memory.store,
       orcid: orcid.client,

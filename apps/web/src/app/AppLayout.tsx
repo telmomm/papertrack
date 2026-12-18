@@ -57,8 +57,8 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <footer className="border-t border-[#dce8ee]">
         <p className="mx-auto max-w-5xl px-4 py-6 text-xs text-brand-slate">
-          Your data stays in this browser. PaperTrack is an independent open-source project, not
-          affiliated with publishers or submission-platform providers.{' '}
+          PaperTrack is an independent open-source project, not affiliated with publishers or
+          submission-platform providers.{' '}
           <a
             href="https://github.com/telmomm/papertrack"
             className="font-medium text-brand-navy underline decoration-brand-teal underline-offset-2"

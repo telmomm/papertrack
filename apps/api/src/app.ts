@@ -1,11 +1,14 @@
 import { Hono } from 'hono';
 import { createAuth, sameOriginWrites, type AuthEnv, type AuthOptions } from './auth/routes.ts';
+import { createDataRoutes, type StoreFactory } from './data/routes.ts';
 
 export interface AppDependencies {
   version: string;
   /** Whether the database answers. */
   pingDatabase(): Promise<boolean>;
   auth: AuthOptions;
+  /** The data store of a signed-in user. */
+  storeFor: StoreFactory;
 }
 
 /** Error body shared by every endpoint: never internal details. */
@@ -35,6 +38,7 @@ export function createApp(deps: AppDependencies) {
   app.use('*', sameOriginWrites(deps.auth.publicUrl));
   app.use('*', auth.session);
   app.route('/', auth.routes);
+  app.route('/data', createDataRoutes(deps.storeFor));
 
   app.notFound((c) => c.json(errorBody('not_found', 'Not found.'), 404));
 

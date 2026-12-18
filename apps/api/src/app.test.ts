@@ -7,6 +7,9 @@ function appWithDatabase(up: boolean) {
   return createApp({
     version: '1.2.3',
     pingDatabase: async () => up,
+    storeFor: () => {
+      throw new Error('unused');
+    },
     auth: { store: memoryAuthStore().store, orcid: null, publicUrl: PUBLIC_URL, sessionDays: 30 },
   });
 }

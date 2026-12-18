@@ -1,5 +1,5 @@
 import { serve } from '@hono/node-server';
-import { connectDatabase, createAuthStore, pingDatabase } from '@papertrack/db';
+import { connectDatabase, createAuthStore, createPgStore, pingDatabase } from '@papertrack/db';
 import { createApp } from './app.ts';
 import { createOrcidClient } from './auth/orcid.ts';
 import { loadConfig } from './config.ts';
@@ -25,6 +25,7 @@ if (!orcid) {
 const app = createApp({
   version: config.APP_VERSION,
   pingDatabase: () => pingDatabase(database.pool),
+  storeFor: (userId) => createPgStore(database.db, userId),
   auth: {
     store: createAuthStore(database.db),
     orcid,

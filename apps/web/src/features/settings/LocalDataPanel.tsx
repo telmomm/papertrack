@@ -1,4 +1,5 @@
 import { DomainValidationError, parseExport } from '@papertrack/domain';
+import { RemoteStoreError } from '@papertrack/storage-remote';
 import { type ChangeEvent, useEffect, useRef, useState } from 'react';
 import {
   backupFileName,
@@ -8,6 +9,7 @@ import {
 } from '../../data/file-transfer.ts';
 import { useConfirm } from '../../app/confirm-context.ts';
 import { createSampleData } from '../../data/sample-data.ts';
+import { useSession } from '../../data/session.ts';
 import { isStoragePersistent, requestPersistentStorage, store } from '../../data/store.ts';
 
 interface Counts {
@@ -41,7 +43,11 @@ async function loadStorageOverview(): Promise<StorageOverview> {
 }
 
 function describeError(error: unknown): string {
-  if (error instanceof DomainValidationError || error instanceof InvalidJsonFileError) {
+  if (
+    error instanceof DomainValidationError ||
+    error instanceof InvalidJsonFileError ||
+    error instanceof RemoteStoreError
+  ) {
     return error.message;
   }
   return 'Something went wrong while accessing local storage. Your data was not changed.';
@@ -54,10 +60,12 @@ const secondaryButton = `${buttonBase} border border-[#c9dbe4] bg-white text-bra
 const dangerButton = `${buttonBase} border border-red-200 bg-white text-red-700 hover:bg-red-50`;
 
 /**
- * Shows what PaperTrack stores in this browser and lets the user back it up,
- * restore it or delete it. Nothing here talks to a server.
+ * Shows what PaperTrack stores (in this browser, or in the signed-in user's
+ * account) and lets the user back it up, restore it or delete it.
  */
 export function LocalDataPanel() {
+  const { state: session } = useSession();
+  const inAccount = session.status === 'ready' && session.user !== null;
   const [overview, setOverview] = useState<StorageOverview | null>(null);
   const [status, setStatus] = useState<Status>(null);
   const [busy, setBusy] = useState(false);
@@ -84,7 +92,7 @@ export function LocalDataPanel() {
     return () => {
       cancelled = true;
     };
-  }, [reloadToken]);
+  }, [reloadToken, inAccount]);
 
   async function run(action: () => Promise<string | null>) {
     setBusy(true);
@@ -117,13 +125,19 @@ export function LocalDataPanel() {
       const backup = parseExport(await readJsonFile(file));
       const { manuscripts, submissions, events } = backup.data;
       const confirmed = await confirm({
-        title: 'Replace all local data with this backup?',
+        title: inAccount
+          ? 'Replace all data in your account with this backup?'
+          : 'Replace all local data with this backup?',
         body: (
           <>
             Backup from {new Date(backup.exportedAt).toLocaleString()}: {manuscripts.length}{' '}
             manuscripts, {submissions.length} submissions, {events.length} events.
             <br />
-            <strong>Your current local data will be permanently replaced.</strong>
+            <strong>
+              {inAccount
+                ? 'The data in your account will be permanently replaced.'
+                : 'Your current local data will be permanently replaced.'}
+            </strong>
           </>
         ),
         confirmLabel: 'Replace data',
@@ -146,14 +160,16 @@ export function LocalDataPanel() {
   const handleDelete = () =>
     run(async () => {
       const confirmed = await confirm({
-        title: 'Delete all PaperTrack data in this browser?',
+        title: inAccount
+          ? 'Delete all PaperTrack data in your account?'
+          : 'Delete all PaperTrack data in this browser?',
         body: 'This cannot be undone. Export a backup first if you may need it.',
         confirmLabel: 'Delete everything',
         tone: 'danger',
       });
       if (!confirmed) return null;
       await store.clear();
-      return 'All local data deleted.';
+      return inAccount ? 'All data in your account deleted.' : 'All local data deleted.';
     });
 
   const isEmpty = counts !== null && counts.manuscripts === 0;
@@ -167,11 +183,12 @@ export function LocalDataPanel() {
         Your data
       </p>
       <h2 id="local-data-heading" className="mt-2 text-2xl font-bold">
-        Stored only in this browser
+        {inAccount ? 'Stored in your account' : 'Stored only in this browser'}
       </h2>
       <p className="mt-2 max-w-2xl text-sm text-brand-slate">
-        PaperTrack keeps your manuscripts in this browser&apos;s local storage (IndexedDB). No
-        account, no server. Export a backup to move your data to another browser or device.
+        {inAccount
+          ? 'Your manuscripts are kept in your PaperTrack account, so you see them wherever you sign in. Export a backup whenever you like.'
+          : "PaperTrack keeps your manuscripts in this browser's local storage (IndexedDB). Export a backup to move your data to another browser or device."}
       </p>
 
       <dl className="mt-6 grid grid-cols-3 gap-3 sm:max-w-md">
@@ -189,7 +206,7 @@ export function LocalDataPanel() {
         ))}
       </dl>
 
-      {persistent !== null && (
+      {!inAccount && persistent !== null && (
         <p className="mt-3 text-xs text-brand-slate">
           {persistent
             ? 'The browser has granted persistent storage: data will not be evicted automatically.'
@@ -230,7 +247,7 @@ export function LocalDataPanel() {
           onClick={handleDelete}
           disabled={busy || counts === null || isEmpty}
         >
-          Delete all local data
+          {inAccount ? 'Delete all data in your account' : 'Delete all local data'}
         </button>
         <input
           ref={fileInput}

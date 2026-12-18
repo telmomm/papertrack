@@ -69,6 +69,9 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
     devDependencies:
+      '@papertrack/storage-remote':
+        specifier: workspace:*
+        version: link:../../packages/storage-remote
       '@types/node':
         specifier: ^24.19.5
         version: 24.19.5
@@ -96,12 +99,12 @@ importers:
       '@papertrack/storage-local':
         specifier: workspace:*
         version: link:../../packages/storage-local
+      '@papertrack/storage-remote':
+        specifier: workspace:*
+        version: link:../../packages/storage-remote
       dexie:
         specifier: ^4.4.7
         version: 4.4.7
-      dexie-react-hooks:
-        specifier: ^4.4.0
-        version: 4.4.0(dexie@4.4.7)(react@19.3.1)
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -229,6 +232,9 @@ importers:
 
   packages/db:
     dependencies:
+      '@papertrack/domain':
+        specifier: workspace:*
+        version: link:../domain
       drizzle-orm:
         specifier: ^0.45.4
         version: 0.45.4(@cloudflare/workers-types@5.20261216.1)(@opentelemetry/api@1.10.0)(@types/pg@8.23.1)(pg@8.23.1)
@@ -277,6 +283,19 @@ importers:
       fake-indexeddb:
         specifier: ^6.2.9
         version: 6.2.9
+      typescript:
+        specifier: ~6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(jsdom@31.3.0)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16))
+
+  packages/storage-remote:
+    dependencies:
+      '@papertrack/domain':
+        specifier: workspace:*
+        version: link:../domain
+    devDependencies:
       typescript:
         specifier: ~6.0.3
         version: 6.0.3
@@ -1706,12 +1725,6 @@ packages:
 
   devtools-protocol@0.0.1182435:
     resolution: {integrity: sha512-EmlkWb62wSbQNE1gRZZsi4KZYRaF5Skpp183LhRU7+sadKR06O1dHCjZmFSEG6Kv7P6S/UYLxcY3NlYwqKM99w==}
-
-  dexie-react-hooks@4.4.0:
-    resolution: {integrity: sha512-ObLXBS5+4BJU8vtSvBx6b9fY6zZYgniAtwxzjCHsUQadgbqYN6935X2/1TWw4Rf2N1aZV1io5/ziox4vKuxABA==}
-    peerDependencies:
-      dexie: '>=4.2.0-alpha.1 <5.0.0'
-      react: '>=16'
 
   dexie@4.4.7:
     resolution: {integrity: sha512-wemFiCl3DTCnfzyqepUTX1ugbYbkTrw3aEZOG7YjAOUoEQB5g5PrEywPzk5JpbX/SxqQ9IvjUpxCDIEjoOWEfA==}
@@ -3929,11 +3942,6 @@ snapshots:
   detect-libc@2.1.2: {}
 
   devtools-protocol@0.0.1182435: {}
-
-  dexie-react-hooks@4.4.0(dexie@4.4.7)(react@19.3.1):
-    dependencies:
-      dexie: 4.4.7
-      react: 19.3.1
 
   dexie@4.4.7: {}
 

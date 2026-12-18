@@ -6,7 +6,7 @@ import { defineConfig } from 'vite';
 const VENDOR_CHUNKS: Record<string, readonly string[]> = {
   react: ['react', 'react-dom', 'scheduler'],
   router: ['react-router'],
-  data: ['dexie', 'dexie-react-hooks', 'zod'],
+  data: ['dexie', 'zod'],
 };
 
 export default defineConfig({

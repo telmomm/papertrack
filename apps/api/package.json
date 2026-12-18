@@ -14,6 +14,7 @@
     "test": "vitest run"
   },
   "devDependencies": {
+    "@papertrack/storage-remote": "workspace:*",
     "@types/node": "^24.19.5",
     "tsx": "^4.23.16",
     "typescript": "~6.0.3",
