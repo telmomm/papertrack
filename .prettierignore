@@ -1,0 +1,5 @@
+dist
+coverage
+.wrangler
+pnpm-lock.yaml
+papertrack-arquitectura-roadmap.md

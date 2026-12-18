@@ -1,0 +1,96 @@
+# Roadmap
+
+Development is organized in two phases. Phase 1 delivers a working local-first app and proves
+that automatic tracking is feasible with at least one real connector. Phase 2 adds optional cloud
+persistence, scheduled tracking and multi-user capabilities.
+
+Legend: ✅ done · 🚧 in progress · ⏳ not started
+
+## Phase 1 — Local-first MVP and connector feasibility
+
+**Goal:** publish a functional open-source web app with no mandatory sign-up, local data, and at
+least one real connector whose feasibility has been demonstrated.
+
+### Milestone 1 — Repository foundation 🚧
+
+- [x] Initialize the pnpm monorepo.
+- [x] Configure TypeScript, ESLint, Prettier and Vitest.
+- [x] Create the initial package structure (`apps/web`, `packages/domain`).
+- [x] Add README, LICENSE, CONTRIBUTING, SECURITY and CODE_OF_CONDUCT.
+- [x] Configure GitHub Actions (CI + Pages deployment).
+- [ ] Create the public `papertrack` repository.
+- [ ] Configure Cloudflare Pages.
+- [ ] Publish a first screen of the application.
+
+Acceptance criteria: `pnpm install` works from a clean clone · CI passes · the app deploys
+automatically · no secrets in the repository.
+
+### Milestone 2 — Domain and local storage ⏳
+
+Define `Manuscript`, `Submission`, `EditorialEvent` and `TrackingSnapshot`; repository
+interfaces; Dexie/IndexedDB implementation with local migrations; JSON export/import; local data
+deletion; persistence tests.
+
+Acceptance criteria: create, edit and delete manuscripts · several submissions per manuscript ·
+data persists across browser restarts · export and import a backup · works without an account.
+
+### Milestone 3 — MVP user interface ⏳
+
+Dashboard; manuscript list and detail; create and edit submissions; manual event entry; editorial
+timeline; empty, error and loading states; responsive design.
+
+Acceptance criteria: users can manage the basic lifecycle of their submissions · unknown statuses
+are never turned into invented ones · manual and automatic events are distinguishable.
+
+### Milestone 4 — Worker and connector engine ⏳
+
+Worker created with Wrangler; `/api/v1` API; Zod validation; common connector contract; connector
+registry; status normalizer; limits, timeouts and destination validation; Worker deployment.
+
+Acceptance criteria: Worker deployed at a public URL · health endpoint available · contracts
+shared between frontend and backend · a test connector works with fixtures · the endpoint cannot
+be used as an open HTTP proxy.
+
+### Milestone 5 — Real-world Elsevier test ⏳
+
+Analyze an authorized tracking URL; identify the information visible to the author; determine
+whether it is reachable from Workers; document fields and limitations; implement the connector if
+feasible; anonymized fixtures; regression tests.
+
+Acceptance criteria: at least one real status is retrieved reproducibly (if the portal allows it)
+· the original status is preserved · a normalized status is produced only when a reliable mapping
+exists · evidence and observation date are recorded · inaccessible data is documented · if not
+feasible, the limitation is documented and the manual flow remains.
+
+### Milestone 6 — MVP release ⏳
+
+Security review; privacy review; user documentation; developer documentation; initial release;
+issue and contribution templates.
+
+## Phase 2 — Optional cloud, persistence and automatic tracking
+
+- **Milestone 7** — D1 and cloud persistence.
+- **Milestone 8** — Optional authentication.
+- **Milestone 9** — Cloud synchronization.
+- **Milestone 10** — Scheduled tracking (Cron Triggers).
+- **Milestone 11** — More connectors.
+- **Milestone 12** — Stabilization and community.
+
+## MVP definition of done
+
+- [ ] The public repository can be cloned and built by following the README.
+- [ ] CI runs lint, typecheck, tests and builds.
+- [ ] Cloudflare Pages publishes the application.
+- [ ] The Cloudflare Worker is deployed and its API is documented.
+- [ ] Users can create and manage manuscripts locally.
+- [ ] Users can attach several submissions to a manuscript.
+- [ ] Users can record manual events.
+- [ ] Users can browse a timeline.
+- [ ] Users can export and import their data.
+- [ ] A common connector contract exists.
+- [ ] At least one connector is tested with fixtures.
+- [ ] Real-world feasibility of the Elsevier connector is proven, or documented as not feasible.
+- [ ] URLs are validated to prevent SSRF and open-proxy abuse.
+- [ ] No secrets in the repository or the frontend.
+- [ ] Documentation explains the limitations of each portal.
+- [ ] Local mode requires neither an account nor an available backend.

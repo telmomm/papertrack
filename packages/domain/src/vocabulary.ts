@@ -1,0 +1,66 @@
+/**
+ * Shared vocabulary of the PaperTrack domain.
+ *
+ * These lists are the canonical, extensible set of values used across the
+ * web app, the Worker and the connectors. Publisher-specific wording must
+ * always be preserved separately as `rawStatus`; a normalized value is only
+ * assigned when there is a reliable mapping.
+ */
+
+/** Normalized editorial event types (extensible). */
+export const NORMALIZED_EVENT_TYPES = [
+  'submission_received',
+  'technical_check_started',
+  'technical_check_completed',
+  'technical_check_failed',
+  'editor_assigned',
+  'reviewers_invited',
+  'reviewer_invitation_accepted',
+  'reviewer_invitation_declined',
+  'review_report_received',
+  'review_round_completed',
+  'decision_pending',
+  'minor_revision_requested',
+  'major_revision_requested',
+  'revision_submitted',
+  'accepted',
+  'rejected',
+  'withdrawn',
+  'production_started',
+  'proof_received',
+  'published_online',
+  'published_in_issue',
+] as const;
+
+export type NormalizedEventType = (typeof NORMALIZED_EVENT_TYPES)[number];
+
+/** Where a piece of data came from. */
+export const SOURCE_TYPES = [
+  'official_api',
+  'official_tracking_url',
+  'manual_user_input',
+  'derived',
+] as const;
+
+export type SourceType = (typeof SOURCE_TYPES)[number];
+
+/** How certain PaperTrack is about a piece of data. */
+export const CONFIDENCE_LEVELS = ['confirmed', 'inferred', 'manual', 'unknown'] as const;
+
+export type Confidence = (typeof CONFIDENCE_LEVELS)[number];
+
+function isOneOf<T extends string>(values: readonly T[], value: unknown): value is T {
+  return typeof value === 'string' && (values as readonly string[]).includes(value);
+}
+
+export function isNormalizedEventType(value: unknown): value is NormalizedEventType {
+  return isOneOf(NORMALIZED_EVENT_TYPES, value);
+}
+
+export function isSourceType(value: unknown): value is SourceType {
+  return isOneOf(SOURCE_TYPES, value);
+}
+
+export function isConfidence(value: unknown): value is Confidence {
+  return isOneOf(CONFIDENCE_LEVELS, value);
+}

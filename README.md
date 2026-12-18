@@ -1,0 +1,79 @@
+# PaperTrack
+
+**An open-source, local-first tracker for scientific manuscript submissions.**
+
+PaperTrack gives researchers a single view of the editorial status of every manuscript they have
+submitted to journals and publishers: current status, history of editorial events, and review
+times. When a publisher's portal allows it, status updates can be fetched automatically.
+
+> **Status:** early development (Phase 1 — local-first MVP). Not ready for real use yet.
+> See the [roadmap](docs/roadmap/README.md).
+
+## Principles
+
+- **Local-first.** Works without an account. Your data lives in your browser (IndexedDB).
+- **Optional cloud.** Accounts and cross-device sync will be opt-in, and the local experience never
+  depends on them.
+- **Portal-first.** Automatic data comes only from official submission/tracking portals, their
+  official APIs, or tracking URLs you are authorized to use.
+- **No email integration.** PaperTrack never reads your mailbox.
+- **No browser extension** and **no editorial-portal passwords.** Ever.
+- **Transparency.** Every observed status keeps its source, observation date and confidence level.
+  Publisher wording is always preserved; it is only normalized when there is a reliable mapping.
+
+## Architecture at a glance
+
+| Layer         | Technology                                |
+| ------------- | ----------------------------------------- |
+| Web app       | React + TypeScript + Vite, Tailwind CSS   |
+| Local storage | IndexedDB (Dexie)                         |
+| API           | Cloudflare Workers                        |
+| Cloud data    | Cloudflare D1 (SQLite) — Phase 2          |
+| Hosting       | Cloudflare Pages                          |
+| Tooling       | pnpm workspaces, ESLint, Prettier, Vitest |
+
+More detail in [docs/architecture](docs/architecture/README.md).
+
+## Repository layout
+
+```text
+apps/
+  web/            React single-page application (Cloudflare Pages)
+packages/
+  domain/         Domain model and shared vocabulary
+docs/             Architecture, roadmap, development and deployment docs
+```
+
+New packages (Worker, connectors, storage…) are added when a milestone needs them, not before.
+
+## Getting started
+
+Requirements: **Node.js 24 LTS** (see `.nvmrc`; ≥ 22.12 works) and **pnpm 10** (the exact version
+is pinned in `package.json` and can be activated with `corepack enable`).
+
+```sh
+git clone https://github.com/telmomm/papertrack.git
+cd papertrack
+pnpm install
+pnpm dev          # start the web app at http://localhost:5173
+```
+
+Other useful scripts:
+
+```sh
+pnpm check        # everything CI runs: format, lint, typecheck, tests, build
+pnpm test         # unit tests
+pnpm build        # production build
+```
+
+See [docs/development](docs/development/README.md) for details.
+
+## Contributing
+
+Contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) and our
+[Code of Conduct](CODE_OF_CONDUCT.md). To report a vulnerability, follow
+[SECURITY.md](SECURITY.md) — please do not open a public issue.
+
+## License
+
+[MIT](LICENSE)
