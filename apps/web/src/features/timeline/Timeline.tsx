@@ -42,7 +42,10 @@ export function Timeline({
   onDeleteManual: (event: EditorialEvent) => void;
 }) {
   return (
-    <ol className="relative space-y-6 border-l-2 border-[#dce8ee] pl-6">
+    <ol
+      aria-label="Editorial timeline"
+      className="relative space-y-6 border-l-2 border-[#dce8ee] pl-6"
+    >
       {events.map((event, index) => {
         const isLatest = index === events.length - 1;
         return (

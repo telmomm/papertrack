@@ -66,11 +66,10 @@ describe('managing manuscripts and submissions', () => {
     await user.type(title, 'Renamed manuscript');
     await user.click(screen.getByRole('button', { name: 'Save changes' }));
 
-    // The edit page header updates live before navigating; wait for the detail page.
-    await waitFor(() =>
-      expect(router.state.location.pathname).toBe(`/manuscripts/${manuscript.id}`),
-    );
-    expect(await screen.findByRole('heading', { name: 'Renamed manuscript' })).toBeInTheDocument();
+    // The edit page header also updates live, so wait for an element unique to the detail page.
+    await screen.findByRole('heading', { name: 'Submissions' });
+    expect(router.state.location.pathname).toBe(`/manuscripts/${manuscript.id}`);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Renamed manuscript');
     expect((await store.manuscripts.get(manuscript.id))?.revision).toBe(1);
   });
 
@@ -82,8 +81,9 @@ describe('managing manuscripts and submissions', () => {
     await user.click(screen.getByRole('button', { name: 'Create submission' }));
 
     // Lands on the new submission, with the "received" event already on the timeline.
-    expect(await screen.findByRole('heading', { name: 'Second Journal' })).toBeInTheDocument();
-    expect(await screen.findAllByText('Submission received')).not.toHaveLength(0);
+    const timeline = await screen.findByRole('list', { name: 'Editorial timeline' });
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Second Journal');
+    expect(within(timeline).getByText('Submission received')).toBeInTheDocument();
     expect(await store.submissions.listByManuscript(manuscript.id)).toHaveLength(2);
   });
 
@@ -126,8 +126,9 @@ describe('editorial timeline', () => {
     await user.selectOptions(screen.getByLabelText('Status'), 'editor_assigned');
     await user.click(screen.getByRole('button', { name: 'Add to timeline' }));
 
-    expect(await screen.findAllByText('Editor assigned')).not.toHaveLength(0);
-    expect(screen.getByText('Manual')).toBeInTheDocument();
+    const timeline = await screen.findByRole('list', { name: 'Editorial timeline' });
+    expect(within(timeline).getByText('Editor assigned')).toBeInTheDocument();
+    expect(within(timeline).getByText('Manual')).toBeInTheDocument();
     const [event] = await store.events.listBySubmission(submission.id);
     expect(event).toMatchObject({
       eventType: 'editor_assigned',
@@ -153,8 +154,10 @@ describe('editorial timeline', () => {
     );
     await user.click(screen.getByRole('button', { name: 'Add to timeline' }));
 
-    // Both the current status and the timeline show the raw wording, flagged as not mapped.
-    expect(await screen.findAllByText('“Awaiting AE Assignment”')).toHaveLength(2);
+    // Both the timeline and the current status show the raw wording, flagged as not mapped.
+    const timeline = await screen.findByRole('list', { name: 'Editorial timeline' });
+    expect(within(timeline).getByText('“Awaiting AE Assignment”')).toBeInTheDocument();
+    expect(screen.getAllByText('“Awaiting AE Assignment”')).toHaveLength(2);
     expect(screen.getAllByText('· not mapped')).toHaveLength(2);
     const [event] = await store.events.listBySubmission(submission.id);
     expect(event).toMatchObject({ eventType: null, rawStatus: 'Awaiting AE Assignment' });
