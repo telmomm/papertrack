@@ -2,7 +2,9 @@ import type { AccountUser, AuthStore } from '@papertrack/db';
 import { createApp } from '../app.ts';
 import type { AuthOptions } from '../auth/routes.ts';
 import type { OrcidClient } from '../auth/orcid.ts';
-import type { StoreFactory } from '../data/routes.ts';
+import type { StoreFactory, TrackingOptions } from '../data/routes.ts';
+import { elsevierTrackUrlConnector } from '@papertrack/connector-elsevier-track-url';
+import type { SubmissionCheck } from '@papertrack/db';
 
 /** In-memory AuthStore with the same semantics as the PostgreSQL one. */
 export function memoryAuthStore(now: () => Date = () => new Date()) {
@@ -69,6 +71,24 @@ export function fakeOrcid(identity = { orcid: '0000-0002-1825-0097', name: 'Ada 
 
 export const PUBLIC_URL = 'https://papertrack.example';
 
+/** Check queue and check states kept in memory. */
+export function fakeTracking() {
+  const queued: { userId: string; submissionId: string }[] = [];
+  const checks = new Map<string, SubmissionCheck>();
+  const tracking: TrackingOptions = {
+    connectors: [elsevierTrackUrlConnector],
+    getCheck: async (userId, submissionId) => checks.get(`${userId}/${submissionId}`) ?? null,
+    queue: {
+      enqueue: async (job) => {
+        queued.push(job);
+        return true;
+      },
+      stop: async () => {},
+    },
+  };
+  return { tracking, queued, checks };
+}
+
 export function testApp(
   overrides: Partial<AuthOptions> = {},
   storeFor: StoreFactory = () => {
@@ -81,6 +101,7 @@ export function testApp(
     version: 'test',
     pingDatabase: async () => true,
     storeFor,
+    tracking: fakeTracking().tracking,
     auth: {
       store: memory.store,
       orcid: orcid.client,

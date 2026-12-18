@@ -15,6 +15,13 @@
       "when": 1797612412959,
       "tag": "0001_user_scoped_ids",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797614542625,
+      "tag": "0002_submission_checks",
+      "breakpoints": true
     }
   ]
 }

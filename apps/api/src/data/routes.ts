@@ -11,12 +11,23 @@ import {
   type TrackedSubmission,
   type TrackingSnapshot,
 } from '@papertrack/domain';
+import { canCheckNow, findConnector, type TrackingConnector } from '@papertrack/connector-core';
+import type { SubmissionCheck } from '@papertrack/db';
 import { Hono, type Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import type { AuthEnv } from '../auth/routes.ts';
+import type { CheckQueue } from './check-queue.ts';
 
 /** Opens the store of one user. */
 export type StoreFactory = (userId: string) => PaperTrackStore;
+
+/** Automatic checks done by the worker. */
+export interface TrackingOptions {
+  connectors: readonly TrackingConnector[];
+  getCheck(userId: string, submissionId: string): Promise<SubmissionCheck | null>;
+  queue: CheckQueue;
+  now?: () => Date;
+}
 
 const MB = 1024 * 1024;
 
@@ -27,7 +38,8 @@ class BadRequest extends Error {}
  * The user's data, mirroring {@link PaperTrackStore}: the web app's remote
  * store calls these routes one to one. The store validates every entity.
  */
-export function createDataRoutes(storeFor: StoreFactory) {
+export function createDataRoutes(storeFor: StoreFactory, tracking: TrackingOptions) {
+  const now = tracking.now ?? (() => new Date());
   const routes = new Hono<AuthEnv>();
 
   routes.use('*', async (c, next) => {
@@ -41,11 +53,12 @@ export function createDataRoutes(storeFor: StoreFactory) {
   routes.put('/', bodyLimit({ maxSize: 20 * MB, onError: (c) => tooLarge(c) }));
   routes.use('*', bodyLimit({ maxSize: 1 * MB, onError: (c) => tooLarge(c) }));
 
-  const store = (c: Context<AuthEnv>) => {
+  const userOf = (c: Context<AuthEnv>) => {
     const session = c.get('session');
     if (!session) throw new Error('data route reached without a session');
-    return storeFor(session.user.id);
+    return session.user.id;
   };
+  const store = (c: Context<AuthEnv>) => storeFor(userOf(c));
 
   async function body<T>(c: Context<AuthEnv>): Promise<T> {
     try {
@@ -98,6 +111,62 @@ export function createDataRoutes(storeFor: StoreFactory) {
     await store(c).submissions.put(submission);
     return c.body(null, 204);
   });
+  // Automatic checks (by the worker)
+  async function trackedSubmission(c: Context<AuthEnv>) {
+    const userId = userOf(c);
+    const submission = await store(c).submissions.get(c.req.param('id') ?? '');
+    if (!submission) return null;
+    const supported = findConnector(submission, tracking.connectors) !== null;
+    const check = await tracking.getCheck(userId, submission.id);
+    return { userId, submission, supported, check };
+  }
+
+  routes.get('/submissions/:id/check', async (c) => {
+    const found = await trackedSubmission(c);
+    if (!found) return c.json({ error: { code: 'not_found', message: 'Not found.' } }, 404);
+    const { supported, check } = found;
+    return c.json({
+      supported,
+      lastCheckedAt: check?.lastCheckedAt ?? null,
+      lastSuccessAt: check?.lastSuccessAt ?? null,
+      nextCheckAt: supported ? (check?.nextCheckAt ?? null) : null,
+      error: check?.lastErrorCode
+        ? { code: check.lastErrorCode, message: check.lastErrorMessage }
+        : null,
+    });
+  });
+
+  routes.post('/submissions/:id/check', async (c) => {
+    const found = await trackedSubmission(c);
+    if (!found) return c.json({ error: { code: 'not_found', message: 'Not found.' } }, 404);
+    if (!found.supported) {
+      return c.json(
+        {
+          error: { code: 'conflict', message: 'This submission cannot be checked automatically.' },
+        },
+        409,
+      );
+    }
+    const allowed = canCheckNow(found.check?.lastCheckedAt ?? null, now());
+    if (!allowed.allowed) {
+      return c.json(
+        {
+          error: {
+            code: 'too_soon',
+            message: 'Checked a moment ago. Try again in a few minutes.',
+            retryAt: allowed.retryAt.toISOString(),
+          },
+        },
+        429,
+      );
+    }
+    const queued = await tracking.queue.enqueue({
+      userId: found.userId,
+      submissionId: found.submission.id,
+    });
+    return c.json({ queued }, 202);
+  });
+
   routes.delete('/submissions/:id', async (c) => {
     await store(c).submissions.delete(c.req.param('id'));
     return c.body(null, 204);

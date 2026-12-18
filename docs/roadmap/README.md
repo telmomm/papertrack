@@ -70,18 +70,24 @@ deletes all its data.
 Acceptance: a user only ever sees their own data (tested) · the browser-only export imports
 without loss.
 
-### S4 — Scheduled tracking; Elsevier in the worker ⏳
+### S4 — Scheduled tracking; Elsevier in the worker ✅
 
-Queues `schedule` and `check-submission`; Elsevier connector runs in `worker` (tracking links are
-sealed at rest); checks every 6 h, on demand at most every 10 min; history of checks.
+- [x] `schedule` tick every 15 min enqueues due checks; queue `tracking-check` (policy
+      `exclusive`: one check per submission at a time); two checks at a time.
+- [x] Checks every 6 h; failures back off (30 min, 2 h, 6 h, then daily); submissions with a final
+      outcome are looked at monthly.
+- [x] State per submission (`submission_checks`): last check, last success, last error, next
+      check; shown in the app.
+- [x] "Check now" asks the server (at most every 10 min); a new submission is checked at once.
+- [x] Check logic shared by browser and worker (`checkSubmission` in `connector-core`).
 
 Acceptance: an Elsevier submission updates without the user opening the app · failures back off
 and are visible.
 
 ### S5 — Portal accounts and credential vault ⏳
 
-Sealed credentials ([ADR 0002](../adr/0002-sealed-portal-credentials.md)); add, test, update and
-delete a portal account; "needs attention" state (2FA, CAPTCHA, wrong password); key rotation.
+Sealed credentials ([ADR 0002](../adr/0002-sealed-portal-credentials.md)), also for tracking links;
+add, test, update and delete a portal account; "needs attention" state (2FA, CAPTCHA, wrong password); key rotation.
 
 Acceptance: `api` cannot decrypt credentials · deleting an account deletes its secrets · logs
 contain no secrets.

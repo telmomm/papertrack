@@ -1,4 +1,4 @@
-import { createManuscript, createSubmission } from '@papertrack/domain';
+import { createManuscript, createSubmission, trackSubmission } from '@papertrack/domain';
 import { createLocalStore } from '@papertrack/storage-local';
 import { screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -23,6 +23,21 @@ function stubAccountServer() {
       const body = init?.body ? JSON.parse(String(init.body)) : undefined;
       const param = (name: string) => url.searchParams.get(name);
       const [, , , , kind, id] = url.pathname.split('/');
+      if (url.pathname.endsWith('/check')) {
+        if (method === 'POST') {
+          return Response.json(
+            { error: { code: 'too_soon', retryAt: '2026-10-05T10:10:00.000Z' } },
+            { status: 429 },
+          );
+        }
+        return Response.json({
+          supported: true,
+          lastCheckedAt: '2026-10-05T10:00:00.000Z',
+          lastSuccessAt: '2026-10-05T10:00:00.000Z',
+          nextCheckAt: '2026-10-05T16:00:00.000Z',
+          error: null,
+        });
+      }
       if (route === 'GET /api/v1/session') {
         return Response.json({ user: ada, signIn: { orcid: true, dev: false } });
       }
@@ -113,5 +128,26 @@ describe('signed in', () => {
 
     await user.click(screen.getByRole('button', { name: 'Delete the copy in this browser' }));
     await waitFor(async () => expect(await localStore.manuscripts.list()).toEqual([]));
+  });
+
+  it('leaves Elsevier checks to the server', async () => {
+    const { account, calls } = stubAccountServer();
+    const tracked = trackSubmission({
+      publisherId: 'elsevier',
+      trackingUrl:
+        'https://track.authorhub.elsevier.com/?uuid=00000000-0000-4000-8000-0000005ec4e7',
+    });
+    await account.submissions.putTracked(tracked);
+    const { user } = renderApp(`/submissions/${tracked.submission.id}`);
+
+    expect(
+      await screen.findByText('PaperTrack checks every 6 hours, even when the app is closed.'),
+    ).toBeInTheDocument();
+    expect(await screen.findByText(/Next check/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Check now' }));
+    expect(await screen.findByText(/Checked a moment ago/)).toBeInTheDocument();
+    // The browser never called Elsevier itself.
+    expect(calls.every((call) => call.includes(' /api/'))).toBe(true);
   });
 });

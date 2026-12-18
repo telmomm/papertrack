@@ -162,3 +162,33 @@ export const trackingSnapshots = pgTable(
     index('tracking_snapshots_submission_idx').on(table.submissionId, table.observedAt),
   ],
 );
+
+/**
+ * Automatic checks of a submission by the worker: when it was last checked,
+ * the last error (if any) and when to check next. Rows are created on the
+ * first check; a submission without a row is due.
+ */
+export const submissionChecks = pgTable(
+  'submission_checks',
+  {
+    userId: uuid('user_id').notNull(),
+    submissionId: text('submission_id').notNull(),
+    nextCheckAt: instant('next_check_at').notNull().defaultNow(),
+    lastCheckedAt: instant('last_checked_at'),
+    lastSuccessAt: instant('last_success_at'),
+    /** ConnectorError code of the last failed check, `null` after a success. */
+    lastErrorCode: text('last_error_code'),
+    lastErrorMessage: text('last_error_message'),
+    /** Consecutive failures, for backing off. */
+    failures: integer('failures').notNull().default(0),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.submissionId] }),
+    foreignKey({
+      name: 'submission_checks_submission_fk',
+      columns: [table.userId, table.submissionId],
+      foreignColumns: [submissions.userId, submissions.id],
+    }).onDelete('cascade'),
+    index('submission_checks_next_idx').on(table.nextCheckAt),
+  ],
+);

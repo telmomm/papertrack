@@ -19,6 +19,8 @@ export interface AppStore extends PaperTrackStore {
   setMode(mode: StoreMode): void;
   /** Called after every change made through the app, and when the mode changes. */
   subscribe(listener: Listener): () => void;
+  /** Tell subscribers to reload (data changed elsewhere, e.g. on the server). */
+  invalidate(): void;
 }
 
 /**
@@ -61,6 +63,7 @@ function createAppStore(): AppStore {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
+    invalidate: notify,
 
     manuscripts: {
       list: () => current().manuscripts.list(),

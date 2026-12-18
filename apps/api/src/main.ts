@@ -1,11 +1,21 @@
 import { serve } from '@hono/node-server';
-import { connectDatabase, createAuthStore, createPgStore, pingDatabase } from '@papertrack/db';
+import { elsevierTrackUrlConnector } from '@papertrack/connector-elsevier-track-url';
+import {
+  connectDatabase,
+  createAuthStore,
+  createChecksStore,
+  createPgStore,
+  pingDatabase,
+} from '@papertrack/db';
 import { createApp } from './app.ts';
 import { createOrcidClient } from './auth/orcid.ts';
 import { loadConfig } from './config.ts';
+import { createCheckQueue } from './data/check-queue.ts';
 
 const config = loadConfig();
 const database = connectDatabase(config.DATABASE_URL);
+const checks = createChecksStore(database.db);
+const queue = createCheckQueue(config.DATABASE_URL);
 
 const orcid =
   config.ORCID_CLIENT_ID && config.ORCID_CLIENT_SECRET
@@ -26,6 +36,11 @@ const app = createApp({
   version: config.APP_VERSION,
   pingDatabase: () => pingDatabase(database.pool),
   storeFor: (userId) => createPgStore(database.db, userId),
+  tracking: {
+    connectors: [elsevierTrackUrlConnector],
+    getCheck: (userId, submissionId) => checks.get(userId, submissionId),
+    queue,
+  },
   auth: {
     store: createAuthStore(database.db),
     orcid,
@@ -45,6 +60,7 @@ async function shutdown(signal: string) {
   stopping = true;
   console.log(JSON.stringify({ level: 'info', msg: 'shutting down', signal }));
   server.close();
+  await queue.stop();
   await database.close();
   process.exit(0);
 }

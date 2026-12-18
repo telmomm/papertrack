@@ -4,7 +4,7 @@
 | ------------ | ---------------------------------------------------------------------- |
 | Connector id | `elsevier-track-url`                                                   |
 | Package      | [`connectors/elsevier-track-url`](../../connectors/elsevier-track-url) |
-| Runtime      | Browser (the web app calls Elsevier directly)                          |
+| Runtime      | Server `worker` when signed in; the browser without an account         |
 | Source type  | `official_tracking_url`                                                |
 | Status       | Working, verified against a real submission (December 2026)            |
 
@@ -23,11 +23,15 @@ GET https://tnlkuelk67.execute-api.us-east-1.amazonaws.com/tracker/<uuid>
 ```
 
 No sign-in, cookies or API key are involved. The endpoint answers with
-`Access-Control-Allow-Origin: *`, so the PaperTrack web app calls it **directly from the user's
-browser**: the tracking link never reaches PaperTrack servers. An unknown `uuid` returns `404`.
+`Access-Control-Allow-Origin: *`. Without an account, the web app calls it **directly from the
+user's browser** and the link stays in the browser. Signed in, the server's `worker` calls it every
+6 hours (and on "Check now", at most every 10 minutes), so the status updates even when the app is
+closed. An unknown `uuid` returns `404`.
 
 The `uuid` works as an access credential: anyone with the link can see the submission. PaperTrack
-stores it only in the browser, shows only the link's host, and never logs it.
+shows only the link's host and never logs it (worker logs carry user and submission ids only). On
+the server it is stored in the user's data; Milestone S5 seals it at rest like portal
+credentials.
 
 ## Fields
 

@@ -51,15 +51,17 @@ All routes live under `/api/v1` and answer JSON with `Cache-Control: no-store`. 
 `{ "error": { "code", "message" } }`. Requests other than `GET` must come from the app's own
 origin.
 
-| Route                      | Purpose                                                               |
-| -------------------------- | --------------------------------------------------------------------- |
-| `GET /health`              | Status, version and database reachability                             |
-| `GET /session`             | Signed-in user (`orcid`, `displayName`) or `null`; sign-in options    |
-| `GET /auth/orcid/start`    | Redirects to ORCID; `returnTo` (same-site path) is where to come back |
-| `GET /auth/orcid/callback` | ORCID returns here; creates the session                               |
-| `POST /auth/logout`        | Ends the session                                                      |
-| `DELETE /account`          | Deletes the user and all their data                                   |
-| `/data/…`                  | The signed-in user's data (below)                                     |
+| Route                              | Purpose                                                               |
+| ---------------------------------- | --------------------------------------------------------------------- |
+| `GET /health`                      | Status, version and database reachability                             |
+| `GET /session`                     | Signed-in user (`orcid`, `displayName`) or `null`; sign-in options    |
+| `GET /auth/orcid/start`            | Redirects to ORCID; `returnTo` (same-site path) is where to come back |
+| `GET /auth/orcid/callback`         | ORCID returns here; creates the session                               |
+| `POST /auth/logout`                | Ends the session                                                      |
+| `DELETE /account`                  | Deletes the user and all their data                                   |
+| `/data/…`                          | The signed-in user's data (below)                                     |
+| `GET /data/submissions/:id/check`  | Automatic checks: last check, last error, next check                  |
+| `POST /data/submissions/:id/check` | Check now (queued for the worker; at most every 10 min, else `429`)   |
 
 The `/data` routes mirror the store interface (`PaperTrackStore`), one route per operation:
 `manuscripts`, `submissions`, `tracked`, `events`, `snapshots` and `observations` (list, get,
@@ -76,11 +78,11 @@ production) `GET /auth/dev?orcid=…` signs in without ORCID.
 
 ## Connectors
 
-| Kind           | Example                          | Runs in                                                       | Source type               |
-| -------------- | -------------------------------- | ------------------------------------------------------------- | ------------------------- |
-| Tracking link  | Elsevier "Track your submission" | `worker` (HTTP); in the browser until Milestone S4            | `official_tracking_url`   |
-| Portal account | ScholarOne (IEEE), SNAPP         | `worker`, headless browser with the user's sealed credentials | `official_portal_session` |
-| Official API   | none available yet               | `worker`                                                      | `official_api`            |
+| Kind           | Example                          | Runs in                                                        | Source type               |
+| -------------- | -------------------------------- | -------------------------------------------------------------- | ------------------------- |
+| Tracking link  | Elsevier "Track your submission" | `worker` (HTTP) when signed in; the browser without an account | `official_tracking_url`   |
+| Portal account | ScholarOne (IEEE), SNAPP         | `worker`, headless browser with the user's sealed credentials  | `official_portal_session` |
+| Official API   | none available yet               | `worker`                                                       | `official_api`            |
 
 Contract and observation logic: [`packages/connector-core`](../../packages/connector-core).
 Documented connectors: [Elsevier Track your submission](../connectors/elsevier-track-url.md).
