@@ -1,4 +1,4 @@
-# Deployment
+ç# Deployment
 
 PaperTrack is designed to run entirely within Cloudflare's free plans. Quotas and terms can
 change: check the official limits before configuring production and periodically afterwards.
@@ -45,7 +45,7 @@ assigned). No custom domain is required.
 
 ```sh
 pnpm --filter @papertrack/web build
-pnpm dlx wrangler pages deploy apps/web/dist --project-name papertrack --branch main
+pnpm --filter @papertrack/web exec wrangler pages deploy dist --project-name papertrack --branch main
 ```
 
 ## Worker API

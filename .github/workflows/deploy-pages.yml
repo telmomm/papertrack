@@ -64,5 +64,8 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy apps/web/dist --project-name=papertrack --branch=main
+          # Use the Wrangler version pinned in apps/web (installed above).
+          workingDirectory: apps/web
+          packageManager: pnpm
+          command: pages deploy dist --project-name=papertrack --branch=main
           gitHubToken: ${{ secrets.GITHUB_TOKEN }}

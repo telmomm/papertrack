@@ -6,3 +6,4 @@ packages:
 # Only allow the ones the toolchain actually needs.
 onlyBuiltDependencies:
   - esbuild
+  - workerd
