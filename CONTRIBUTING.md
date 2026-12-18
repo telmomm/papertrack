@@ -9,12 +9,13 @@ merged:
 
 - No email integration (Gmail, Outlook, IMAP, notifications…).
 - No storage or collection of editorial-portal passwords, and no automated logins.
-- The browser extension is optional and read-only: it never submits forms or acts on the user's
-  behalf, never sends cookies, session tokens or full HTML out of the browser, and only requests
-  host permissions for supported portals.
+- No browser extension. Sign-in portals are covered by portal capture (a bookmarklet or pasting
+  the page), always started by the user. The bookmarklet only reads the visible text of the
+  current page, loads no remote code, makes no network requests and only opens PaperTrack;
+  captures are parsed in the browser and discarded.
 - No bypassing of CAPTCHAs, MFA, rate limits or anti-bot controls.
 - Connectors only use official APIs, tracking URLs the user is authorized to use, pages the
-  author can see in their own signed-in browser (extension connectors), or other mechanisms
+  author captures from their own signed-in session (portal readers), or other mechanisms
   explicitly supported by the provider. A portal whose terms forbid automated reading is not
   supported.
 - The app must remain fully usable locally, without an account or backend.

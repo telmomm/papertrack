@@ -13,7 +13,7 @@ const principles = [
   },
   {
     title: 'Portal-first',
-    body: 'Automatic updates will come only from official portals: their APIs, your tracking links, or — with the optional extension — the pages you already see after signing in.',
+    body: 'Automatic updates will come only from official portals: their APIs, your tracking links, or what you choose to send from a portal page you already see after signing in.',
   },
   {
     title: 'No passwords, no email',

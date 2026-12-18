@@ -64,7 +64,7 @@ The current status of a submission is **derived** from its events (`latestEvent`
 | `rawStatus`       | string \| null                                                                                         | Original wording, always preserved when available |
 | `occurredAt`      | date \| instant \| null                                                                                | When it happened, according to the source         |
 | `observedAt`      | instant                                                                                                | When PaperTrack observed or recorded it           |
-| `sourceType`      | `official_api` · `official_tracking_url` · `official_portal_session` · `manual_user_input` · `derived` |                                                   |
+| `sourceType`      | `official_api` · `official_tracking_url` · `official_portal_capture` · `manual_user_input` · `derived` |                                                   |
 | `sourceReference` | string \| null                                                                                         | e.g. connector id                                 |
 | `confidence`      | `confirmed` · `inferred` · `manual` · `unknown`                                                        |                                                   |
 | `idempotencyKey`  | string                                                                                                 | Unique; prevents duplicates across repeated syncs |

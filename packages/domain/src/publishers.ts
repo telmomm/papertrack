@@ -7,15 +7,15 @@
  * that depends on a verified connector.
  */
 
-export const TRACKING_METHODS = ['tracking_url', 'browser_extension', 'manual'] as const;
+export const TRACKING_METHODS = ['tracking_url', 'portal_capture', 'manual'] as const;
 
 /**
  * - `tracking_url`: the publisher gives authors a personal link that shows the
  *   status without signing in. PaperTrack can store it (and, once a connector
  *   is verified, read it from the Worker).
- * - `browser_extension`: the portal requires signing in. The optional
- *   PaperTrack extension reads what the author already sees, in their own
- *   browser and session. PaperTrack never asks for passwords or logs in.
+ * - `portal_capture`: the portal requires signing in. The author sends
+ *   PaperTrack what they see in their own session, with the bookmarklet or by
+ *   pasting the page. PaperTrack never asks for passwords or logs in.
  * - `manual`: no supported mechanism yet; the user records changes by hand.
  */
 export type TrackingMethod = (typeof TRACKING_METHODS)[number];
@@ -43,10 +43,10 @@ export const PUBLISHERS: readonly Publisher[] = [
   {
     id: 'ieee',
     name: 'IEEE',
-    trackingMethod: 'browser_extension',
+    trackingMethod: 'portal_capture',
     trackingUrlHosts: [],
     guidance:
-      'IEEE journals use ScholarOne, which requires signing in. The PaperTrack extension will read the status from your own session.',
+      'IEEE journals use ScholarOne, which requires signing in. Open your author dashboard and send it to PaperTrack with the bookmarklet, or paste the page.',
   },
   {
     id: 'mdpi',
@@ -58,10 +58,10 @@ export const PUBLISHERS: readonly Publisher[] = [
   {
     id: 'springer-nature',
     name: 'Springer Nature',
-    trackingMethod: 'browser_extension',
+    trackingMethod: 'portal_capture',
     trackingUrlHosts: [],
     guidance:
-      'Springer Nature journals use SNAPP or Editorial Manager, which require signing in. The PaperTrack extension will read the status from your own session.',
+      'Springer Nature journals use SNAPP or Editorial Manager, which require signing in. Open your submissions page and send it to PaperTrack with the bookmarklet, or paste the page.',
   },
   {
     id: 'wiley',

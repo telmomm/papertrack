@@ -14,8 +14,8 @@ export function SettingsPage() {
             you.
           </li>
           <li>
-            The optional browser extension (coming soon) only reads pages you can already see as an
-            author; your cookies and session never leave your browser.
+            There is no browser extension. For portals that require signing in, you send what you
+            see (bookmarklet or paste); it is read in your browser and never sent to a server.
           </li>
           <li>It does not read your email.</li>
           <li>It does not send your manuscripts to any server: there is no account yet.</li>

@@ -10,26 +10,22 @@ flowchart TB
     W --> C[Connector engine]
     CRON[Cron Triggers] --> W
     C --> E[Official APIs / tracking URLs]
-    subgraph B[User's browser]
-      FE
-      IDB
-      X[PaperTrack extension, optional]
-    end
-    X -->|messages, PaperTrack origins only| FE
-    X -->|session the user opened| SP[Portals that require sign-in: ScholarOne, SNAPP, Editorial Manager…]
+    SP[Sign-in portal in another tab: ScholarOne, SNAPP…] -->|bookmarklet or paste, started by the user| FE
 ```
 
 ## Connector runtimes
 
-| Runtime   | For                                                | Source type                             |
-| --------- | -------------------------------------------------- | --------------------------------------- |
-| Worker    | Official APIs and tracking URLs that need no login | `official_api`, `official_tracking_url` |
-| Extension | Portals that require the author to sign in         | `official_portal_session`               |
+| Runtime | For                                                | Source type                             |
+| ------- | -------------------------------------------------- | --------------------------------------- |
+| Worker  | Official APIs and tracking URLs that need no login | `official_api`, `official_tracking_url` |
+| Capture | Portals that require the author to sign in         | `official_portal_capture`               |
 
-Extension connectors run in the user's browser, read only the pages the author can already see,
-and hand structured status data (never cookies, tokens or full HTML) to the web app, which stores
-it locally. They never log in, submit forms or act on the user's behalf. The web app is fully
-usable without the extension.
+PaperTrack is a web app only, with no browser extension. A browser does not let one site read
+another site's pages with the user's session, so for sign-in portals the author sends what they
+see: a "Send to PaperTrack" bookmarklet reads the visible text of the portal page and opens
+PaperTrack with it in the URL fragment (never sent to a server), or the author pastes the page.
+Portal readers parse the capture in the browser, show a preview, and store only the extracted
+fields after confirmation. PaperTrack never logs in, reads cookies or acts on the user's behalf.
 
 ## Building blocks
 
@@ -44,7 +40,7 @@ usable without the extension.
 | Jobs           | Cloudflare Cron Triggers   | Scheduled tracking                     | 2     |
 | Tests          | Vitest, Playwright         | Unit, integration and end-to-end tests | 1     |
 | CI/CD          | GitHub Actions, Wrangler   | Checks and deployment                  | 1     |
-| Extension      | Manifest V3, TypeScript    | Read portals that require sign-in      | 1     |
+| Portal capture | Bookmarklet + TS readers   | Parse what the author sees in portals  | 1     |
 
 ## Layering rules
 

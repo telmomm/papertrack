@@ -21,13 +21,14 @@ times. When a publisher's portal allows it, status updates can be fetched automa
 - **Optional cloud.** Accounts and cross-device sync will be opt-in, and the local experience never
   depends on them.
 - **Portal-first.** Automatic data comes only from official submission/tracking portals: their
-  official APIs, tracking URLs you are authorized to use, or — through the optional browser
-  extension — the pages you can already see as an author after signing in.
+  official APIs, tracking URLs you are authorized to use, or — when you choose to send it — what
+  you can already see as an author in a portal after signing in.
 - **No email integration.** PaperTrack never reads your mailbox.
-- **No editorial-portal passwords.** Ever. The optional extension reuses the session you opened
-  yourself; passwords, cookies and session tokens never leave your browser.
-- **Optional extension.** The web app works fully without it; the extension only adds automatic
-  reading of portals that require signing in (ScholarOne, SNAPP, Editorial Manager…).
+- **No editorial-portal passwords.** Ever. PaperTrack never signs in for you and never reads
+  cookies or session tokens.
+- **Web app only, no extension.** For portals that require signing in (ScholarOne, SNAPP,
+  Editorial Manager…) you send PaperTrack what you see, with a "Send to PaperTrack" bookmarklet or
+  by pasting the page. It is read in your browser and never sent to a server.
 - **Transparency.** Every observed status keeps its source, observation date and confidence level.
   Publisher wording is always preserved; it is only normalized when there is a reliable mapping.
 

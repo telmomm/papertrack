@@ -23,7 +23,7 @@ Managing several manuscripts submitted to different journals can mean checking d
 
 - No mandatory registration for local use.
 - No editorial-portal passwords.
-- No email integration; the browser extension is optional and never sees your password.
+- No email integration and no browser extension; PaperTrack never sees your password.
 - Traceability of source, date and confidence.
 - Cloud is optional and explicit.
 

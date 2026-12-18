@@ -74,19 +74,20 @@ Acceptance criteria: at least one real status is retrieved reproducibly (if the 
 exists · evidence and observation date are recorded · inaccessible data is documented · if not
 feasible, the limitation is documented and the manual flow remains.
 
-### Milestone 6 — Browser extension and portals that require sign-in ⏳
+### Milestone 6 — Portal capture for portals that require sign-in ⏳
 
-Optional Manifest V3 extension (`apps/extension`) linked to the web app; extension connector
-contract (`runtime: 'extension'`); study, with the user's own account, what an author sees in
-ScholarOne (IEEE) and SNAPP (Springer Nature) and their terms of use; implement those readers if
-feasible, with anonymized fixtures; import detected submissions after confirmation; on-demand
-refresh; permission, privacy and security review; packaging.
+No extension: the author sends PaperTrack what they see. A "Send to PaperTrack" bookmarklet reads
+the visible text of the portal page and opens PaperTrack with it in the URL fragment; or the
+author pastes the page. Portal reader contract; study, with anonymized real pages, what an author
+sees in ScholarOne (IEEE) and SNAPP (Springer Nature) and their terms of use; implement those
+readers if feasible, with fixtures; import screen with preview and confirmation; check the
+bookmarklet against each portal's content security policy and document blocks.
 
-Acceptance criteria: with the user signed in, the status of at least one ScholarOne or SNAPP
-submission is retrieved reproducibly (or infeasibility is documented) · no password, cookie or
-token leaves the browser · host permissions limited to supported portals · data arrives with
-source `official_portal_session`, observation date and original status · the web app keeps
-working without the extension.
+Acceptance criteria: a ScholarOne or SNAPP capture creates or updates submissions with original
+and normalized status (or infeasibility is documented) · nothing is saved without confirmation ·
+captured content never leaves the browser and is not retained · data arrives with source
+`official_portal_capture` and observation date · an unrecognized format yields a clear error,
+never invented data.
 
 ### Milestone 7 — MVP release ⏳
 
@@ -116,10 +117,9 @@ issue and contribution templates.
 - [ ] A common connector contract exists.
 - [ ] At least one connector is tested with fixtures.
 - [ ] Real-world feasibility of the Elsevier connector is proven, or documented as not feasible.
-- [ ] The extension reads at least one sign-in portal (ScholarOne or SNAPP), or infeasibility is
-      documented.
-- [ ] The extension never transmits credentials, cookies or full HTML, and only has host
-      permissions for supported portals.
+- [ ] Portal capture (bookmarklet or paste) works for at least one sign-in portal (ScholarOne or
+      SNAPP), or infeasibility is documented.
+- [ ] Captures are parsed only in the browser and never retained.
 - [ ] URLs are validated to prevent SSRF and open-proxy abuse.
 - [ ] No secrets in the repository or the frontend.
 - [ ] Documentation explains the limitations of each portal.
