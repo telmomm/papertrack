@@ -15,7 +15,10 @@ import {
  * See docs/data-model/export-format.md.
  */
 export const EXPORT_FORMAT = 'papertrack-export';
-export const EXPORT_VERSION = 1;
+export const EXPORT_VERSION = 2;
+
+/** Oldest format version this build can read (older files are upgraded on import). */
+export const MIN_EXPORT_VERSION = 1;
 
 export const PaperTrackDataSchema = z.object({
   manuscripts: z.array(ManuscriptSchema),
@@ -72,7 +75,31 @@ export function parseExport(input: unknown): PaperTrackExport {
       );
     }
   }
-  return parseWith(PaperTrackExportSchema, input, 'Invalid PaperTrack export');
+  return parseWith(PaperTrackExportSchema, upgradeExport(input), 'Invalid PaperTrack export');
+}
+
+/**
+ * Bring an older export to the current version. Each step migrates one
+ * version forward; unknown shapes are passed through for the schema to reject.
+ */
+function upgradeExport(input: unknown): unknown {
+  if (typeof input !== 'object' || input === null) return input;
+  let doc = input as { version?: unknown; data?: unknown };
+
+  // v1 → v2: submissions gain `trackingUrl`; title and journal became optional.
+  if (doc.version === 1) {
+    const data = doc.data as { submissions?: unknown } | undefined;
+    const submissions = Array.isArray(data?.submissions)
+      ? data.submissions.map((submission: unknown) =>
+          typeof submission === 'object' && submission !== null
+            ? { trackingUrl: null, ...submission }
+            : submission,
+        )
+      : data?.submissions;
+    doc = { ...doc, version: 2, data: { ...data, submissions } };
+  }
+
+  return doc;
 }
 
 interface IntegrityIssue {

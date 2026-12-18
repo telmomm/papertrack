@@ -50,18 +50,15 @@ export function Welcome() {
       <section className="rounded-3xl bg-linear-to-br from-brand-navy to-brand-navy-light px-6 py-12 text-white sm:px-10 sm:py-16">
         <p className={eyebrowClasses}>Open-source research productivity</p>
         <h1 className="mt-3 max-w-3xl text-4xl leading-tight font-bold tracking-tight sm:text-5xl">
-          Track your <span className="text-[#42d5ef]">scientific manuscripts.</span>
+          Track your <span className="text-[#42d5ef]">manuscript submissions.</span>
         </h1>
         <p className="mt-5 max-w-2xl text-lg text-[#d9eef7]">
-          Bring submissions, editorial events and review timelines together in one clear view. Keep
-          control of your data from the start.
+          Choose the publisher, add your tracking link, and follow every editorial status in one
+          clear view. Your data stays in your browser.
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
-          <ButtonLink
-            to="/manuscripts/new"
-            className="bg-brand-teal text-[#06243d] hover:bg-[#42d5ef]"
-          >
-            Add your first manuscript
+          <ButtonLink to="/track" className="bg-brand-teal text-[#06243d] hover:bg-[#42d5ef]">
+            Track your first submission
           </ButtonLink>
           <Button
             variant="ghost"

@@ -1,6 +1,7 @@
 import {
   type EditorialEvent,
   eventTimelineDate,
+  getPublisher,
   isClosedEventType,
   latestEvent,
   type Manuscript,
@@ -65,5 +66,17 @@ export function summarizeSubmissions(
 
 export function manuscriptLabel(manuscript: Manuscript | null): string {
   if (!manuscript) return 'Unknown manuscript';
-  return manuscript.shortTitle ?? manuscript.title;
+  return manuscript.shortTitle ?? manuscript.title ?? 'Untitled manuscript';
+}
+
+/** Journal name, else publisher name, else a placeholder. */
+export function submissionLabel(submission: Submission): string {
+  if (submission.journalName) return submission.journalName;
+  const publisher = getPublisher(submission.publisherId);
+  return publisher && publisher.id !== 'other' ? `${publisher.name} journal` : 'Unnamed journal';
+}
+
+/** Full title for headings: title, else short title, else a placeholder. */
+export function manuscriptTitle(manuscript: Manuscript): string {
+  return manuscript.title ?? manuscript.shortTitle ?? 'Untitled manuscript';
 }

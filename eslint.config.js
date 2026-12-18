@@ -16,6 +16,13 @@ export default tseslint.config(
       ecmaVersion: 2023,
       globals: { ...globals.node },
     },
+    rules: {
+      // `_name` marks a deliberately unused binding, e.g. a field dropped by destructuring.
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { varsIgnorePattern: '^_', argsIgnorePattern: '^_', destructuredArrayIgnorePattern: '^_' },
+      ],
+    },
   },
   {
     files: ['apps/web/**/*.{ts,tsx}'],

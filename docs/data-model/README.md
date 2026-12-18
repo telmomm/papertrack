@@ -26,31 +26,38 @@ erDiagram
 
 ### Manuscript
 
-The scientific work, independent of where it is submitted.
+The scientific work (shown as a "paper" in the UI), independent of where it is submitted.
+Manuscripts are **implicit**: one is created automatically when the user starts tracking a
+submission, unless the submission is linked to an existing one (a resubmission).
 
-| Field                                | Type           | Notes                                     |
-| ------------------------------------ | -------------- | ----------------------------------------- |
-| `id`                                 | string         |                                           |
-| `title`                              | string         | Required                                  |
-| `shortTitle`                         | string \| null |                                           |
-| `authors`                            | string[]       | Only the names the user chooses to record |
-| `doi`                                | string \| null |                                           |
-| `createdAt`, `updatedAt`, `revision` |                | See conventions                           |
+| Field                                | Type           | Notes                                      |
+| ------------------------------------ | -------------- | ------------------------------------------ |
+| `id`                                 | string         |                                            |
+| `title`                              | string \| null | Optional ("Untitled manuscript" in the UI) |
+| `shortTitle`                         | string \| null |                                            |
+| `authors`                            | string[]       | Only the names the user chooses to record  |
+| `doi`                                | string \| null |                                            |
+| `createdAt`, `updatedAt`, `revision` |                | See conventions                            |
 
 ### Submission
 
 One submission of a manuscript to a journal. A manuscript can have several submissions over time.
 
-| Field                                | Type           | Notes                                               |
-| ------------------------------------ | -------------- | --------------------------------------------------- |
-| `id`                                 | string         |                                                     |
-| `manuscriptId`                       | string         | Must reference an existing manuscript; immutable    |
-| `journalName`                        | string         | Required                                            |
-| `publisherId`                        | string \| null | e.g. `elsevier` (catalogue arrives with connectors) |
-| `platformId`                         | string \| null | e.g. `editorial-manager`                            |
-| `submissionReference`                | string \| null | Manuscript number assigned by the journal           |
-| `submittedAt`                        | date \| null   |                                                     |
-| `createdAt`, `updatedAt`, `revision` |                | See conventions                                     |
+| Field                                | Type           | Notes                                              |
+| ------------------------------------ | -------------- | -------------------------------------------------- |
+| `id`                                 | string         |                                                    |
+| `manuscriptId`                       | string         | Must reference an existing manuscript; immutable   |
+| `journalName`                        | string \| null | Optional; the UI falls back to the publisher       |
+| `publisherId`                        | string \| null | e.g. `elsevier`, from the domain `PUBLISHERS` list |
+| `platformId`                         | string \| null | e.g. `editorial-manager`                           |
+| `submissionReference`                | string \| null | Manuscript number assigned by the journal          |
+| `submittedAt`                        | date \| null   |                                                    |
+| `trackingUrl`                        | string \| null | Personal https tracking link; sensitive, see below |
+| `createdAt`, `updatedAt`, `revision` |                | See conventions                                    |
+
+A tracking link may work as an access credential: it must be `https:`, without embedded
+credentials, and belong to the chosen publisher's tracking hosts (`trackSubmission`). The UI only
+ever shows its host.
 
 The current status of a submission is **derived** from its events (`latestEvent`), not stored.
 
@@ -121,6 +128,7 @@ transformed.
 | Version | Changes                                                                       |
 | ------- | ----------------------------------------------------------------------------- |
 | 1       | `manuscripts`, `submissions`, `events` (unique `idempotencyKey`), `snapshots` |
+| 2       | Submissions gain `trackingUrl` (set to `null`); title and journal optional    |
 
 ## Backups
 

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { parseHttpsUrl } from './publishers.ts';
 import { CONFIDENCE_LEVELS, NORMALIZED_EVENT_TYPES, SOURCE_TYPES } from './vocabulary.ts';
 
 /**
@@ -35,6 +36,19 @@ const optionalText = (max: number) =>
 
 const requiredText = (max: number) => z.string().trim().min(1, 'This field is required.').max(max);
 
+/**
+ * A personal tracking link. It may act as an access credential: store it, but
+ * never log it or show it in full.
+ */
+export const TrackingUrlSchema = z
+  .string()
+  .trim()
+  .max(2000)
+  .refine((value) => {
+    const url = parseHttpsUrl(value);
+    return url !== null && url.username === '' && url.password === '';
+  }, 'Enter a valid https:// link.');
+
 /** Fields shared by every mutable entity (used for future sync conflict resolution). */
 const versioned = {
   createdAt: InstantSchema,
@@ -45,7 +59,8 @@ const versioned = {
 
 export const ManuscriptSchema = z.object({
   id: IdSchema,
-  title: requiredText(500),
+  /** Optional: a manuscript can be created implicitly when a submission is tracked. */
+  title: optionalText(500),
   shortTitle: optionalText(120),
   /** Only the author names the user chooses to record. */
   authors: z.array(requiredText(200)).max(200),
@@ -57,7 +72,8 @@ export type Manuscript = z.infer<typeof ManuscriptSchema>;
 export const SubmissionSchema = z.object({
   id: IdSchema,
   manuscriptId: IdSchema,
-  journalName: requiredText(300),
+  /** Optional: may be unknown when tracking starts from a link or a portal capture. */
+  journalName: optionalText(300),
   /** Identifier of the publisher (e.g. `elsevier`), when known. */
   publisherId: optionalText(100),
   /** Identifier of the submission platform (e.g. `editorial-manager`), when known. */
@@ -65,6 +81,8 @@ export const SubmissionSchema = z.object({
   /** Manuscript number assigned by the journal, e.g. `JBI-D-26-00123`. */
   submissionReference: optionalText(200),
   submittedAt: DateOrInstantSchema.nullable(),
+  /** Personal tracking link (e.g. Elsevier "Track your submission"). Sensitive. */
+  trackingUrl: TrackingUrlSchema.nullable(),
   ...versioned,
 });
 export type Submission = z.infer<typeof SubmissionSchema>;

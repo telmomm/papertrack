@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { ButtonLink } from '../../components/Button.tsx';
 import { Card, EmptyState, Loading, PageHeader, SectionTitle } from '../../components/Layout.tsx';
 import { useOverview } from '../../data/hooks.ts';
-import { manuscriptLabel } from '../../data/summaries.ts';
+import { manuscriptLabel, submissionLabel } from '../../data/summaries.ts';
 import { formatDate } from '../../lib/dates.ts';
 import { StatusBadge } from '../status/StatusBadge.tsx';
 import { SubmissionRow } from '../submissions/SubmissionRow.tsx';
@@ -34,7 +34,7 @@ export function DashboardPage() {
 
   const stats = [
     { label: 'Active submissions', value: view.active.length },
-    { label: 'Manuscripts', value: overview.manuscripts.length },
+    { label: 'Papers', value: overview.manuscripts.length },
     { label: 'Accepted', value: view.accepted },
   ];
 
@@ -43,7 +43,7 @@ export function DashboardPage() {
       <PageHeader
         eyebrow="Dashboard"
         title="Your submissions at a glance"
-        actions={<ButtonLink to="/manuscripts/new">+ New manuscript</ButtonLink>}
+        actions={<ButtonLink to="/track">+ Track a submission</ButtonLink>}
       />
 
       <dl className="grid grid-cols-3 gap-3 sm:gap-4">
@@ -63,12 +63,12 @@ export function DashboardPage() {
           <EmptyState
             title="No active submissions"
             actions={
-              <ButtonLink to="/manuscripts" variant="secondary">
-                Go to manuscripts
+              <ButtonLink to="/track" variant="secondary">
+                Track a submission
               </ButtonLink>
             }
           >
-            Add a submission to one of your manuscripts to follow it here.
+            Track a submission to follow its editorial status here.
           </EmptyState>
         ) : (
           <Card>
@@ -99,7 +99,7 @@ export function DashboardPage() {
                       to={`/submissions/${summary.submission.id}`}
                       className="min-w-0 flex-1 truncate text-sm hover:underline"
                     >
-                      {manuscriptLabel(summary.manuscript)} — {summary.submission.journalName}
+                      {manuscriptLabel(summary.manuscript)} — {submissionLabel(summary.submission)}
                     </Link>
                   )}
                   <span className="text-xs text-brand-slate">

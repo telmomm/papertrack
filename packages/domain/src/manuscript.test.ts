@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DomainValidationError } from './errors.ts';
 import { createManuscript, updateManuscript } from './manuscript.ts';
-import { createSubmission, updateSubmission } from './submission.ts';
+import { createSubmission, trackSubmission, updateSubmission } from './submission.ts';
 import { createTestContext } from './testing.ts';
 
 describe('manuscripts', () => {
@@ -24,13 +24,9 @@ describe('manuscripts', () => {
     });
   });
 
-  it('rejects a manuscript without a title, reporting the field', () => {
-    expect(() => createManuscript({ title: '   ' }, createTestContext())).toThrow(
-      expect.objectContaining({
-        constructor: DomainValidationError,
-        fieldErrors: { title: 'This field is required.' },
-      }),
-    );
+  it('allows a manuscript without a title (implicit manuscripts)', () => {
+    expect(createManuscript({ title: '   ' }, createTestContext()).title).toBeNull();
+    expect(createManuscript({}, createTestContext()).title).toBeNull();
   });
 
   it('updates fields, bumps revision and updatedAt, and keeps identity', () => {
@@ -67,6 +63,7 @@ describe('submissions', () => {
       platformId: null,
       submissionReference: null,
       submittedAt: '2026-01-15',
+      trackingUrl: null,
       revision: 0,
     });
   });
@@ -89,5 +86,56 @@ describe('submissions', () => {
     expect(updated.manuscriptId).toBe('manuscript-1');
     expect(updated.journalName).toBe('Other journal');
     expect(updated.revision).toBe(1);
+  });
+});
+
+describe('tracking a submission', () => {
+  const elsevierLink = 'https://track.authorhub.elsevier.com/?uuid=abc';
+
+  it('creates an implicit manuscript when none is linked', () => {
+    const ctx = createTestContext();
+    const { manuscript, submission } = trackSubmission(
+      { publisherId: 'elsevier', trackingUrl: `  ${elsevierLink} ` },
+      ctx,
+    );
+
+    expect(manuscript).toMatchObject({ id: 'id-0001', title: null });
+    expect(submission).toMatchObject({
+      manuscriptId: 'id-0001',
+      publisherId: 'elsevier',
+      journalName: null,
+      trackingUrl: elsevierLink,
+    });
+  });
+
+  it('links a resubmission to an existing manuscript', () => {
+    const { manuscript, submission } = trackSubmission(
+      { manuscriptId: 'manuscript-1', publisherId: 'mdpi', journalName: 'Sensors' },
+      createTestContext(),
+    );
+    expect(manuscript).toBeNull();
+    expect(submission.manuscriptId).toBe('manuscript-1');
+  });
+
+  it('rejects a link that does not belong to the chosen publisher', () => {
+    expect(() =>
+      trackSubmission(
+        { publisherId: 'elsevier', trackingUrl: 'https://example.com/track' },
+        createTestContext(),
+      ),
+    ).toThrow(
+      expect.objectContaining({
+        constructor: DomainValidationError,
+        fieldErrors: { trackingUrl: 'This is not an Elsevier tracking link.' },
+      }),
+    );
+  });
+
+  it('rejects non-https links and links with credentials', () => {
+    for (const trackingUrl of ['http://elsevier.com/x', 'https://u:p@elsevier.com/x', 'nope']) {
+      expect(() => createSubmission('m', { trackingUrl }, createTestContext())).toThrow(
+        /trackingUrl/,
+      );
+    }
   });
 });

@@ -4,7 +4,7 @@ import { ButtonLink } from '../components/Button.tsx';
 
 const navItems = [
   { to: '/', label: 'Dashboard', end: true },
-  { to: '/manuscripts', label: 'Manuscripts', end: false },
+  { to: '/manuscripts', label: 'Papers', end: false },
   { to: '/settings', label: 'Settings', end: false },
 ] as const;
 
@@ -40,8 +40,8 @@ export function AppShell({ children }: { children: ReactNode }) {
               </NavLink>
             ))}
           </nav>
-          <ButtonLink to="/manuscripts/new" size="sm" className="ml-auto">
-            + New manuscript
+          <ButtonLink to="/track" size="sm" className="ml-auto">
+            + Track a submission
           </ButtonLink>
         </div>
       </header>

@@ -1,4 +1,4 @@
-import type { EditorialEvent } from '@papertrack/domain';
+import { type EditorialEvent, getPublisher, linkHost } from '@papertrack/domain';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useConfirm } from '../../app/confirm-context.ts';
@@ -7,7 +7,7 @@ import { Button, ButtonLink } from '../../components/Button.tsx';
 import { Card, EmptyState, Loading, PageHeader, SectionTitle } from '../../components/Layout.tsx';
 import { useSubmissionSummary } from '../../data/hooks.ts';
 import { store } from '../../data/store.ts';
-import { manuscriptLabel } from '../../data/summaries.ts';
+import { manuscriptLabel, submissionLabel } from '../../data/summaries.ts';
 import { daysSince, formatDate, formatDays } from '../../lib/dates.ts';
 import { StatusBadge } from '../status/StatusBadge.tsx';
 import { ManualEventForm } from '../timeline/ManualEventForm.tsx';
@@ -31,7 +31,7 @@ export function SubmissionDetailPage() {
       title: 'Delete this submission?',
       body: (
         <>
-          The submission to <strong>{submission.journalName}</strong> and its {events.length}{' '}
+          The submission to <strong>{submissionLabel(submission)}</strong> and its {events.length}{' '}
           recorded event(s) will be permanently deleted from this browser. The manuscript is kept.
         </>
       ),
@@ -58,7 +58,9 @@ export function SubmissionDetailPage() {
     ['Submitted', submission.submittedAt ? formatDate(submission.submittedAt) : null],
     ['Publisher', publisherName(submission.publisherId)],
     ['Platform', platformName(submission.platformId)],
+    ['Tracking link', submission.trackingUrl ? linkHost(submission.trackingUrl) : null],
   ];
+  const publisher = getPublisher(submission.publisherId);
 
   return (
     <div className="space-y-10">
@@ -68,7 +70,7 @@ export function SubmissionDetailPage() {
             {manuscriptLabel(manuscript)}
           </Link>
         }
-        title={submission.journalName}
+        title={submissionLabel(submission)}
         actions={
           <>
             <ButtonLink to={`/submissions/${submission.id}/edit`} variant="secondary">
@@ -143,8 +145,13 @@ export function SubmissionDetailPage() {
           <Card className="p-5">
             <h2 className="text-sm font-bold">Automatic tracking</h2>
             <p className="mt-2 text-sm text-brand-slate">
-              Not available yet. Connectors for official tracking portals are in development; until
-              then, record events manually.
+              {publisher?.trackingMethod === 'tracking_url'
+                ? submission.trackingUrl
+                  ? 'Tracking link saved. Automatic status reading from it is in development; until then, record events manually.'
+                  : 'Add your tracking link (Edit) so PaperTrack can read the status once the connector is ready.'
+                : publisher?.trackingMethod === 'portal_capture'
+                  ? 'Coming soon: send your portal page to PaperTrack with a bookmark or by pasting it. Until then, record events manually.'
+                  : 'No automatic tracking for this publisher yet. Record events manually.'}
             </p>
           </Card>
         </aside>

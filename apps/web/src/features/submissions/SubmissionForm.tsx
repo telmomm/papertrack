@@ -1,10 +1,15 @@
-import { DomainValidationError, type Submission, type SubmissionInput } from '@papertrack/domain';
+import {
+  DomainValidationError,
+  PUBLISHERS,
+  type Submission,
+  type SubmissionInput,
+} from '@papertrack/domain';
 import { type FormEvent, useState } from 'react';
 import { Button } from '../../components/Button.tsx';
 import { FormError, SelectField, TextField } from '../../components/Field.tsx';
 import { Card } from '../../components/Layout.tsx';
 import { todayIsoDate } from '../../lib/dates.ts';
-import { PLATFORMS, PUBLISHERS } from './catalog.ts';
+import { PLATFORMS } from './catalog.ts';
 
 export interface SubmissionFormValues {
   input: SubmissionInput;
@@ -33,6 +38,7 @@ export function SubmissionForm({
   );
   const [publisherId, setPublisherId] = useState(initial?.publisherId ?? '');
   const [platformId, setPlatformId] = useState(initial?.platformId ?? '');
+  const [trackingUrl, setTrackingUrl] = useState(initial?.trackingUrl ?? '');
   const [recordReceivedEvent, setRecordReceivedEvent] = useState(true);
   const [fieldErrors, setFieldErrors] = useState<Readonly<Record<string, string>>>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -51,6 +57,7 @@ export function SubmissionForm({
           submittedAt: submittedAt || null,
           publisherId: publisherId || null,
           platformId: platformId || null,
+          trackingUrl: trackingUrl.trim() || null,
         },
         recordReceivedEvent: isNew && recordReceivedEvent,
       });
@@ -70,7 +77,6 @@ export function SubmissionForm({
         <TextField
           label="Journal"
           name="journalName"
-          required
           value={journalName}
           onChange={(e) => setJournalName(e.target.value)}
           error={fieldErrors.journalName}
@@ -122,6 +128,19 @@ export function SubmissionForm({
             ))}
           </SelectField>
         </div>
+        <TextField
+          label="Tracking link"
+          name="trackingUrl"
+          type="url"
+          inputMode="url"
+          autoComplete="off"
+          spellCheck={false}
+          placeholder="https://…"
+          value={trackingUrl}
+          onChange={(e) => setTrackingUrl(e.target.value)}
+          error={fieldErrors.trackingUrl}
+          hint="Personal link from the publisher. It stays in this browser."
+        />
         {isNew && (
           <label className="flex items-start gap-2 text-sm">
             <input

@@ -58,7 +58,7 @@ describe('export format', () => {
   });
 
   it('rejects exports from a newer format version', () => {
-    const exported = { ...createExport(emptyData()), version: 2 };
+    const exported = { ...createExport(emptyData()), version: 3 };
     expect(() => parseExport(exported)).toThrow(/newer version/);
   });
 
@@ -91,5 +91,21 @@ describe('export format', () => {
         ]),
       }),
     );
+  });
+
+  it('reads version 1 files, adding the fields introduced in version 2', () => {
+    const current = createExport(sampleData(), createTestContext());
+    const v1 = roundTrip({
+      ...current,
+      version: 1,
+      data: {
+        ...current.data,
+        submissions: current.data.submissions.map(({ trackingUrl: _omit, ...rest }) => rest),
+      },
+    });
+
+    const parsed = parseExport(v1);
+    expect(parsed.version).toBe(2);
+    expect(parsed.data).toEqual(current.data);
   });
 });

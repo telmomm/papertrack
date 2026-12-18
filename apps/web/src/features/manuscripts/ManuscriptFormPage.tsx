@@ -1,29 +1,11 @@
-import { createManuscript, updateManuscript } from '@papertrack/domain';
+import { updateManuscript } from '@papertrack/domain';
 import { useNavigate, useParams } from 'react-router';
 import { Loading, PageHeader } from '../../components/Layout.tsx';
 import { useManuscript } from '../../data/hooks.ts';
-import { requestPersistentStorage, store } from '../../data/store.ts';
+import { store } from '../../data/store.ts';
+import { manuscriptTitle } from '../../data/summaries.ts';
 import { NotFound } from '../../app/RouteError.tsx';
 import { ManuscriptForm } from './ManuscriptForm.tsx';
-
-export function NewManuscriptPage() {
-  const navigate = useNavigate();
-  return (
-    <div className="mx-auto max-w-2xl space-y-6">
-      <PageHeader eyebrow="Manuscripts" title="New manuscript" />
-      <ManuscriptForm
-        submitLabel="Create manuscript"
-        onCancel={() => void navigate(-1)}
-        onSubmit={async (input) => {
-          const manuscript = createManuscript(input);
-          await store.manuscripts.put(manuscript);
-          void requestPersistentStorage();
-          await navigate(`/manuscripts/${manuscript.id}`, { replace: true });
-        }}
-      />
-    </div>
-  );
-}
 
 export function EditManuscriptPage() {
   const { manuscriptId = '' } = useParams();
@@ -35,7 +17,7 @@ export function EditManuscriptPage() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <PageHeader eyebrow="Edit manuscript" title={manuscript.title} />
+      <PageHeader eyebrow="Edit paper" title={manuscriptTitle(manuscript)} />
       <ManuscriptForm
         initial={manuscript}
         submitLabel="Save changes"

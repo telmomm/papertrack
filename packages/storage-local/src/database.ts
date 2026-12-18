@@ -28,6 +28,19 @@ export const MIGRATIONS: readonly {
       snapshots: 'id, submissionId, observedAt',
     },
   },
+  {
+    // Submissions gain `trackingUrl`; manuscript title and journal name become optional.
+    version: 2,
+    stores: {},
+    upgrade: (tx) =>
+      tx
+        .table('submissions')
+        .toCollection()
+        .modify((submission: Record<string, unknown>) => {
+          submission.trackingUrl ??= null;
+        })
+        .then(() => undefined),
+  },
 ];
 
 export const SCHEMA_VERSION = Math.max(...MIGRATIONS.map((migration) => migration.version));

@@ -67,3 +67,7 @@ export function useSubmissionSummary(id: string): SubmissionSummary | null | und
 export function useSubmission(id: string): Submission | null | undefined {
   return useLiveQuery(async () => (await store.submissions.get(id)) ?? null, [id]);
 }
+
+export function useManuscripts(): Manuscript[] | undefined {
+  return useLiveQuery(() => store.manuscripts.list(), []);
+}

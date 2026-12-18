@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { ButtonLink } from '../../components/Button.tsx';
 import { Card, EmptyState, Loading, PageHeader } from '../../components/Layout.tsx';
 import { useOverview } from '../../data/hooks.ts';
-import type { SubmissionSummary } from '../../data/summaries.ts';
+import { manuscriptLabel, submissionLabel, type SubmissionSummary } from '../../data/summaries.ts';
 import { StatusBadge } from '../status/StatusBadge.tsx';
 
 export function ManuscriptsPage() {
@@ -24,18 +24,18 @@ export function ManuscriptsPage() {
   return (
     <div className="space-y-8">
       <PageHeader
-        eyebrow="Manuscripts"
-        title="Your manuscripts"
-        description="A manuscript is the scientific work; each journal it is sent to is a submission."
-        actions={<ButtonLink to="/manuscripts/new">+ New manuscript</ButtonLink>}
+        eyebrow="Papers"
+        title="Your papers"
+        description="Each paper groups the journals it was submitted to, including resubmissions after a rejection."
+        actions={<ButtonLink to="/track">+ Track a submission</ButtonLink>}
       />
 
       {overview.manuscripts.length === 0 ? (
         <EmptyState
-          title="No manuscripts yet"
-          actions={<ButtonLink to="/manuscripts/new">Add your first manuscript</ButtonLink>}
+          title="No papers yet"
+          actions={<ButtonLink to="/track">Track your first submission</ButtonLink>}
         >
-          Start by adding a manuscript, then record where you submitted it.
+          Papers are created when you track a submission.
         </EmptyState>
       ) : (
         <Card>
@@ -51,12 +51,12 @@ export function ManuscriptsPage() {
                     className="flex flex-col gap-2 px-5 py-4 transition-colors hover:bg-brand-paper sm:flex-row sm:items-center sm:gap-4"
                   >
                     <div className="min-w-0 flex-1">
-                      <p className="font-semibold break-words">{manuscript.title}</p>
+                      <p className="font-semibold break-words">{manuscriptLabel(manuscript)}</p>
                       <p className="mt-0.5 text-sm text-brand-slate">
                         {submissions.length === 0
                           ? 'No submissions yet'
                           : `${submissions.length} submission${submissions.length === 1 ? '' : 's'}`}
-                        {current && ` · latest: ${current.submission.journalName}`}
+                        {current && ` · latest: ${submissionLabel(current.submission)}`}
                       </p>
                     </div>
                     {current && <StatusBadge event={current.latest} />}

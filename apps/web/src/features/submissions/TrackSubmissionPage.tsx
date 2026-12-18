@@ -1,0 +1,261 @@
+import {
+  createManualEvent,
+  DomainValidationError,
+  getPublisher,
+  PUBLISHERS,
+  type Publisher,
+  trackSubmission,
+} from '@papertrack/domain';
+import { type FormEvent, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router';
+import { Button } from '../../components/Button.tsx';
+import { FormError, SelectField, TextField } from '../../components/Field.tsx';
+import { Card, Loading, PageHeader } from '../../components/Layout.tsx';
+import { useManuscripts } from '../../data/hooks.ts';
+import { requestPersistentStorage, store } from '../../data/store.ts';
+import { manuscriptLabel } from '../../data/summaries.ts';
+import { todayIsoDate } from '../../lib/dates.ts';
+
+const METHOD_LABEL: Record<Publisher['trackingMethod'], string> = {
+  tracking_url: 'Tracking link',
+  portal_capture: 'Sign-in portal',
+  manual: 'Manual',
+};
+
+/**
+ * The main entry point: start following a submission. The user picks the
+ * publisher first, and the form asks for what that publisher offers (a
+ * tracking link, a portal capture, or nothing). Manuscripts are implicit.
+ */
+export function TrackSubmissionPage() {
+  const manuscripts = useManuscripts();
+  const [params] = useSearchParams();
+  if (manuscripts === undefined) return <Loading />;
+  const preselected = params.get('manuscript');
+  const linkedId = manuscripts.some((m) => m.id === preselected) ? preselected : null;
+  return <TrackSubmissionForm manuscripts={manuscripts} initialManuscriptId={linkedId} />;
+}
+
+function TrackSubmissionForm({
+  manuscripts,
+  initialManuscriptId,
+}: {
+  manuscripts: NonNullable<ReturnType<typeof useManuscripts>>;
+  initialManuscriptId: string | null;
+}) {
+  const navigate = useNavigate();
+  const [publisherId, setPublisherId] = useState('');
+  const [trackingUrl, setTrackingUrl] = useState('');
+  const [manuscriptId, setManuscriptId] = useState(initialManuscriptId ?? '');
+  const [title, setTitle] = useState('');
+  const [journalName, setJournalName] = useState('');
+  const [submissionReference, setSubmissionReference] = useState('');
+  const [submittedAt, setSubmittedAt] = useState(todayIsoDate());
+  const [recordReceivedEvent, setRecordReceivedEvent] = useState(true);
+  const [fieldErrors, setFieldErrors] = useState<Readonly<Record<string, string>>>({});
+  const [formError, setFormError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  const publisher = getPublisher(publisherId);
+
+  async function handleSubmit(event: FormEvent) {
+    event.preventDefault();
+    if (!publisher) {
+      setFieldErrors({ publisherId: 'Choose a publisher.' });
+      return;
+    }
+    setSaving(true);
+    setFieldErrors({});
+    setFormError(null);
+    try {
+      const tracked = trackSubmission({
+        publisherId: publisher.id,
+        trackingUrl: publisher.trackingMethod === 'tracking_url' ? trackingUrl : null,
+        manuscriptId: manuscriptId || null,
+        title,
+        journalName,
+        submissionReference,
+        submittedAt: submittedAt || null,
+      });
+      await store.submissions.putTracked(tracked);
+      void requestPersistentStorage();
+      if (recordReceivedEvent) {
+        await store.events.append(
+          createManualEvent({
+            submissionId: tracked.submission.id,
+            eventType: 'submission_received',
+            occurredAt: tracked.submission.submittedAt,
+          }),
+        );
+      }
+      await navigate(`/submissions/${tracked.submission.id}`, { replace: true });
+    } catch (error) {
+      if (error instanceof DomainValidationError) {
+        setFieldErrors(error.fieldErrors);
+      } else {
+        setFormError('The submission could not be saved. Is local storage available?');
+      }
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="mx-auto max-w-2xl space-y-6">
+      <PageHeader eyebrow="Track a submission" title="Where did you submit?" />
+      <form onSubmit={(e) => void handleSubmit(e)} className="space-y-6" noValidate>
+        <Card className="p-6 sm:p-8">
+          <fieldset>
+            <legend className="text-sm font-semibold">Publisher</legend>
+            <div
+              className="mt-3 grid gap-2 sm:grid-cols-2"
+              aria-describedby={fieldErrors.publisherId ? 'publisher-error' : undefined}
+            >
+              {PUBLISHERS.map((option) => (
+                <label
+                  key={option.id}
+                  className={`flex cursor-pointer items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm transition-colors has-focus-visible:outline-2 has-focus-visible:outline-brand-teal ${
+                    option.id === publisherId
+                      ? 'border-brand-navy bg-brand-light-blue'
+                      : 'border-[#dce8ee] hover:bg-brand-paper'
+                  }`}
+                >
+                  <span className="flex items-center gap-2">
+                    <input
+                      type="radio"
+                      name="publisherId"
+                      value={option.id}
+                      checked={option.id === publisherId}
+                      onChange={() => {
+                        setPublisherId(option.id);
+                        setFieldErrors({});
+                      }}
+                      className="size-4 accent-brand-navy"
+                    />
+                    <span className="font-semibold">{option.name}</span>
+                  </span>
+                  <span className="text-xs text-brand-slate">
+                    {METHOD_LABEL[option.trackingMethod]}
+                  </span>
+                </label>
+              ))}
+            </div>
+            {fieldErrors.publisherId && (
+              <p id="publisher-error" className="mt-2 text-xs font-medium text-red-700">
+                {fieldErrors.publisherId}
+              </p>
+            )}
+          </fieldset>
+
+          {publisher && (
+            <div className="mt-6 space-y-4 border-t border-[#e6eff3] pt-6">
+              <p className="text-sm text-brand-slate">{publisher.guidance}</p>
+              {publisher.trackingMethod === 'tracking_url' && (
+                <TextField
+                  label="Tracking link"
+                  name="trackingUrl"
+                  type="url"
+                  inputMode="url"
+                  autoComplete="off"
+                  spellCheck={false}
+                  placeholder="https://…"
+                  value={trackingUrl}
+                  onChange={(e) => setTrackingUrl(e.target.value)}
+                  error={fieldErrors.trackingUrl}
+                  hint="It stays in this browser and is shown only as its domain. You can add it later."
+                />
+              )}
+              {publisher.trackingMethod === 'portal_capture' && (
+                <p className="rounded-lg bg-brand-paper px-4 py-3 text-sm">
+                  <strong>Coming soon:</strong> a “Send to PaperTrack” bookmark and page pasting to
+                  read the status from your own session. Until then, record changes by hand.
+                </p>
+              )}
+            </div>
+          )}
+        </Card>
+
+        {publisher && (
+          <Card className="space-y-5 p-6 sm:p-8">
+            <div>
+              <h2 className="text-sm font-bold">Details</h2>
+              <p className="mt-1 text-xs text-brand-slate">
+                All optional. Add what you know now; you can edit it later.
+              </p>
+            </div>
+            {manuscripts.length > 0 && (
+              <SelectField
+                label="Paper"
+                name="manuscriptId"
+                value={manuscriptId}
+                onChange={(e) => setManuscriptId(e.target.value)}
+                hint="Choose an existing paper if this is a resubmission to another journal."
+              >
+                <option value="">A new paper</option>
+                {manuscripts.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    Same paper as: {manuscriptLabel(m)}
+                  </option>
+                ))}
+              </SelectField>
+            )}
+            {!manuscriptId && (
+              <TextField
+                label="Paper title"
+                name="title"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                error={fieldErrors.title}
+              />
+            )}
+            <div className="grid gap-5 sm:grid-cols-2">
+              <TextField
+                label="Journal"
+                name="journalName"
+                value={journalName}
+                onChange={(e) => setJournalName(e.target.value)}
+                error={fieldErrors.journalName}
+              />
+              <TextField
+                label="Manuscript number"
+                name="submissionReference"
+                value={submissionReference}
+                onChange={(e) => setSubmissionReference(e.target.value)}
+                error={fieldErrors.submissionReference}
+              />
+              <TextField
+                label="Submission date"
+                name="submittedAt"
+                type="date"
+                value={submittedAt}
+                onChange={(e) => setSubmittedAt(e.target.value)}
+                error={fieldErrors.submittedAt}
+              />
+            </div>
+            <label className="flex items-start gap-2 text-sm">
+              <input
+                type="checkbox"
+                className="mt-0.5 size-4 accent-brand-navy"
+                checked={recordReceivedEvent}
+                onChange={(e) => setRecordReceivedEvent(e.target.checked)}
+              />
+              <span>
+                Add <strong>Submission received</strong> to the timeline
+                {submittedAt ? ' on the submission date' : ' (date not specified)'}
+              </span>
+            </label>
+          </Card>
+        )}
+
+        {formError && <FormError>{formError}</FormError>}
+        <div className="flex flex-wrap gap-2">
+          <Button type="submit" disabled={saving}>
+            Start tracking
+          </Button>
+          <Button variant="secondary" onClick={() => void navigate(-1)} disabled={saving}>
+            Cancel
+          </Button>
+        </div>
+      </form>
+    </div>
+  );
+}

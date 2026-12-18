@@ -9,11 +9,13 @@ import {
   type Manuscript,
   EntityNotFoundError,
   parseExport,
+  trackSubmission,
   updateManuscript,
 } from '@papertrack/domain';
 import { createTestContext } from '@papertrack/domain/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { SCHEMA_VERSION } from './database.ts';
+import { Dexie } from 'dexie';
+import { MIGRATIONS, SCHEMA_VERSION } from './database.ts';
 import { createLocalStore, type LocalStore } from './local-store.ts';
 
 let databaseCounter = 0;
@@ -75,6 +77,25 @@ describe('database schema', () => {
   });
 });
 
+describe('migrations', () => {
+  it('upgrades version 1 submissions, adding an empty tracking link', async () => {
+    const v1 = new Dexie(databaseName);
+    v1.version(1).stores(MIGRATIONS[0]!.stores);
+    const manuscript = createManuscript({ title: 'Old' }, ctx);
+    const { trackingUrl: _omit, ...oldSubmission } = createSubmission(
+      manuscript.id,
+      { journalName: 'J' },
+      ctx,
+    );
+    await v1.table('manuscripts').put(manuscript);
+    await v1.table('submissions').put(oldSubmission);
+    v1.close();
+
+    const [submission] = await store.submissions.list();
+    expect(submission).toEqual({ ...oldSubmission, trackingUrl: null });
+  });
+});
+
 describe('manuscripts', () => {
   it('can be created, read, edited and listed', async () => {
     const first = createManuscript({ title: 'First' }, ctx);
@@ -95,7 +116,7 @@ describe('manuscripts', () => {
   });
 
   it('rejects invalid entities on write', async () => {
-    const invalid = { ...createManuscript({ title: 'x' }, ctx), title: '' } as Manuscript;
+    const invalid = { ...createManuscript({ title: 'x' }, ctx), revision: -1 } as Manuscript;
     await expect(store.manuscripts.put(invalid)).rejects.toBeInstanceOf(DomainValidationError);
     expect(await store.manuscripts.list()).toEqual([]);
   });
@@ -121,6 +142,22 @@ describe('submissions', () => {
     const { manuscript, rejectedAt, current } = await seed();
     const submissions = await store.submissions.listByManuscript(manuscript.id);
     expect(submissions.map((s) => s.id)).toEqual([current.id, rejectedAt.id]);
+  });
+
+  it('are stored with their implicit manuscript in one step', async () => {
+    const tracked = trackSubmission({ publisherId: 'mdpi' }, ctx);
+    await store.submissions.putTracked(tracked);
+    expect(await store.manuscripts.list()).toEqual([tracked.manuscript]);
+    expect(await store.submissions.list()).toEqual([tracked.submission]);
+  });
+
+  it('store nothing when a tracked submission is invalid', async () => {
+    const tracked = trackSubmission({ publisherId: 'mdpi' }, ctx);
+    const broken = { ...tracked, submission: { ...tracked.submission, revision: -1 } };
+    await expect(store.submissions.putTracked(broken)).rejects.toBeInstanceOf(
+      DomainValidationError,
+    );
+    expect(await store.manuscripts.list()).toEqual([]);
   });
 
   it('require an existing manuscript', async () => {

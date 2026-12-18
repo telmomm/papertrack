@@ -5,6 +5,7 @@ import { Button, ButtonLink } from '../../components/Button.tsx';
 import { Card, EmptyState, Loading, PageHeader, SectionTitle } from '../../components/Layout.tsx';
 import { useManuscriptDetail } from '../../data/hooks.ts';
 import { store } from '../../data/store.ts';
+import { manuscriptTitle } from '../../data/summaries.ts';
 import { SubmissionRow } from '../submissions/SubmissionRow.tsx';
 
 export function ManuscriptDetailPage() {
@@ -21,14 +22,15 @@ export function ManuscriptDetailPage() {
 
   async function handleDelete() {
     const confirmed = await confirm({
-      title: 'Delete this manuscript?',
+      title: 'Delete this paper?',
       body: (
         <>
-          <strong>{manuscript.title}</strong> will be permanently deleted from this browser,
-          together with its {submissions.length} submission(s) and {eventCount} recorded event(s).
+          <strong>{manuscriptTitle(manuscript)}</strong> will be permanently deleted from this
+          browser, together with its {submissions.length} submission(s) and {eventCount} recorded
+          event(s).
         </>
       ),
-      confirmLabel: 'Delete manuscript',
+      confirmLabel: 'Delete paper',
       tone: 'danger',
     });
     if (!confirmed) return;
@@ -39,8 +41,8 @@ export function ManuscriptDetailPage() {
   return (
     <div className="space-y-10">
       <PageHeader
-        eyebrow="Manuscript"
-        title={manuscript.title}
+        eyebrow="Paper"
+        title={manuscriptTitle(manuscript)}
         actions={
           <>
             <ButtonLink to={`/manuscripts/${manuscript.id}/edit`} variant="secondary">
@@ -87,8 +89,8 @@ export function ManuscriptDetailPage() {
         <SectionTitle
           actions={
             submissions.length > 0 && (
-              <ButtonLink to={`/manuscripts/${manuscript.id}/submissions/new`} size="sm">
-                + New submission
+              <ButtonLink to={`/track?manuscript=${manuscript.id}`} size="sm">
+                + Resubmit
               </ButtonLink>
             )
           }
@@ -99,13 +101,11 @@ export function ManuscriptDetailPage() {
           <EmptyState
             title="Not submitted anywhere yet"
             actions={
-              <ButtonLink to={`/manuscripts/${manuscript.id}/submissions/new`}>
-                Record a submission
-              </ButtonLink>
+              <ButtonLink to={`/track?manuscript=${manuscript.id}`}>Track a submission</ButtonLink>
             }
           >
-            Record each journal you send this manuscript to. If it is rejected, add a new
-            submission: the history of the previous one is kept.
+            Track each journal you send this paper to. If it is rejected, resubmit it: the history
+            of the previous submission is kept.
           </EmptyState>
         ) : (
           <Card>

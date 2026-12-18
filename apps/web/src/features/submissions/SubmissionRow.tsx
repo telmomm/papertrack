@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import { manuscriptLabel, type SubmissionSummary } from '../../data/summaries.ts';
+import { manuscriptLabel, submissionLabel, type SubmissionSummary } from '../../data/summaries.ts';
 import { daysSince, formatDate, formatDays } from '../../lib/dates.ts';
 import { StatusBadge } from '../status/StatusBadge.tsx';
 
@@ -25,7 +25,7 @@ export function SubmissionRow({
           <p
             className={`truncate ${showManuscript ? 'text-sm text-brand-slate' : 'font-semibold'}`}
           >
-            {submission.journalName}
+            {submissionLabel(submission)}
             {submission.submissionReference && (
               <span className="text-brand-slate"> · {submission.submissionReference}</span>
             )}

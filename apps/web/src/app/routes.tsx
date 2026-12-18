@@ -1,17 +1,12 @@
 import type { RouteObject } from 'react-router';
 import { DashboardPage } from '../features/dashboard/DashboardPage.tsx';
 import { ManuscriptDetailPage } from '../features/manuscripts/ManuscriptDetailPage.tsx';
-import {
-  EditManuscriptPage,
-  NewManuscriptPage,
-} from '../features/manuscripts/ManuscriptFormPage.tsx';
+import { EditManuscriptPage } from '../features/manuscripts/ManuscriptFormPage.tsx';
 import { ManuscriptsPage } from '../features/manuscripts/ManuscriptsPage.tsx';
 import { SettingsPage } from '../features/settings/SettingsPage.tsx';
 import { SubmissionDetailPage } from '../features/submissions/SubmissionDetailPage.tsx';
-import {
-  EditSubmissionPage,
-  NewSubmissionPage,
-} from '../features/submissions/SubmissionFormPage.tsx';
+import { EditSubmissionPage } from '../features/submissions/SubmissionFormPage.tsx';
+import { TrackSubmissionPage } from '../features/submissions/TrackSubmissionPage.tsx';
 import { AppLayout } from './AppLayout.tsx';
 import { NotFound, RouteError } from './RouteError.tsx';
 
@@ -22,10 +17,9 @@ export const routes: RouteObject[] = [
     children: [
       { index: true, element: <DashboardPage /> },
       { path: 'manuscripts', element: <ManuscriptsPage /> },
-      { path: 'manuscripts/new', element: <NewManuscriptPage /> },
+      { path: 'track', element: <TrackSubmissionPage /> },
       { path: 'manuscripts/:manuscriptId', element: <ManuscriptDetailPage /> },
       { path: 'manuscripts/:manuscriptId/edit', element: <EditManuscriptPage /> },
-      { path: 'manuscripts/:manuscriptId/submissions/new', element: <NewSubmissionPage /> },
       { path: 'submissions/:submissionId', element: <SubmissionDetailPage /> },
       { path: 'submissions/:submissionId/edit', element: <EditSubmissionPage /> },
       { path: 'settings', element: <SettingsPage /> },

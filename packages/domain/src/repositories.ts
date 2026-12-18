@@ -1,5 +1,6 @@
 import type { PaperTrackData, PaperTrackExport } from './export-format.ts';
 import type { EditorialEvent, Manuscript, Submission, TrackingSnapshot } from './schemas.ts';
+import type { TrackedSubmission } from './submission.ts';
 
 /**
  * Persistence ports. The domain defines what it needs; storage packages
@@ -24,6 +25,8 @@ export interface SubmissionRepository {
   get(id: string): Promise<Submission | undefined>;
   /** Insert or replace. Throws `EntityNotFoundError` if the manuscript does not exist. */
   put(submission: Submission): Promise<void>;
+  /** Store a newly tracked submission and its implicit manuscript (if any), atomically. */
+  putTracked(tracked: TrackedSubmission): Promise<void>;
   /** Delete a submission and, atomically, its events and snapshots. */
   delete(id: string): Promise<void>;
 }

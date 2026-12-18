@@ -1,4 +1,4 @@
-# Export format (version 1)
+# Export format (version 2)
 
 PaperTrack can export all local data to a single JSON file and import it back, in the same or
 another browser. The file never leaves the device unless the user moves it.
@@ -6,7 +6,7 @@ another browser. The file never leaves the device unless the user moves it.
 ```json
 {
   "format": "papertrack-export",
-  "version": 1,
+  "version": 2,
   "exportedAt": "2026-03-20T10:15:00.000Z",
   "data": {
     "manuscripts": [],
@@ -35,10 +35,15 @@ existing data is left untouched. Before importing, the file is validated:
 The format version changes only when an existing reader could misinterpret a file. Newer
 PaperTrack versions keep reading older format versions, migrating them on import.
 
+| Version | Changes                                                                                   |
+| ------- | ----------------------------------------------------------------------------------------- |
+| 1       | Initial format                                                                            |
+| 2       | Submissions gain `trackingUrl` (`null` when importing v1); title and journal are optional |
+
 ## Privacy
 
-A backup may contain manuscript titles, author names and (in future versions) tracking URLs,
-which can act as access credentials. Store and share backups accordingly.
+A backup may contain manuscript titles, author names and tracking URLs, which can act as access
+credentials. Store and share backups accordingly.
 
 The schema is implemented in
 [`export-format.ts`](../../packages/domain/src/export-format.ts).

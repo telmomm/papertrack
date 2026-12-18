@@ -58,7 +58,6 @@ export function ManuscriptForm({
         <TextField
           label="Title"
           name="title"
-          required
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           error={fieldErrors.title}

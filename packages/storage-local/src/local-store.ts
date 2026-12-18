@@ -121,6 +121,15 @@ export function createLocalStore(options: LocalStoreOptions = {}): LocalStore {
           await db.submissions.put(valid);
         }),
 
+      putTracked: ({ manuscript, submission }) =>
+        db.transaction('rw', db.manuscripts, db.submissions, async () => {
+          if (manuscript !== null) {
+            await db.manuscripts.put(parseWith(ManuscriptSchema, manuscript, 'Invalid manuscript'));
+          }
+          const valid = parseWith(SubmissionSchema, submission, 'Invalid submission');
+          await requireManuscript(valid.manuscriptId);
+          await db.submissions.put(valid);
+        }),
       delete: (id) => db.transaction('rw', allTables, () => deleteSubmissionsCascade([id])),
     },
 

@@ -4,7 +4,7 @@ import { type Manuscript, ManuscriptSchema } from './schemas.ts';
 
 /** User-editable fields of a manuscript. */
 export interface ManuscriptInput {
-  title: string;
+  title?: string | null;
   shortTitle?: string | null;
   authors?: readonly string[];
   doi?: string | null;
@@ -21,6 +21,7 @@ export function createManuscript(
   return parseWith(
     ManuscriptSchema,
     {
+      title: null,
       shortTitle: null,
       authors: [],
       doi: null,
