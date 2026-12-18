@@ -9,7 +9,7 @@
 # It is safe to run again: the same command updates the server to the latest
 # version of the repository. See docs/deployment/README.md.
 #
-# Requirements on your computer: cloudflared, ssh, openssl, curl.
+# Requirements on your computer: cloudflared, ssh, openssl, curl, python3.
 # Requirements on the server: Linux with SSH access; Docker and git are
 # installed if missing (Debian/Ubuntu, asks for sudo).
 set -euo pipefail
@@ -62,7 +62,7 @@ ask() {
 
 # ---------------------------------------------------------------------------
 step "Checking tools on this computer"
-for tool in ssh openssl curl; do
+for tool in ssh openssl curl python3; do
   command -v "$tool" >/dev/null || fail "$tool is not installed."
 done
 if ! command -v cloudflared >/dev/null; then
@@ -98,7 +98,26 @@ else
   trap - EXIT
   echo "Saved $CERT"
 fi
-cf() { cloudflared tunnel --origincert "$CERT" --loglevel warn "$@"; }
+cf() { cloudflared tunnel --origincert "$CERT" --loglevel error "$@"; }
+
+# The certificate belongs to one Cloudflare zone (domain). `route dns` with a
+# hostname outside it would create "<hostname>.<zone>", so check first.
+ZONE="$(python3 - "$CERT" <<'PY'
+import base64, json, re, sys, urllib.request
+pem = open(sys.argv[1]).read()
+block = re.search(r'-----BEGIN ARGO TUNNEL TOKEN-----(.*?)-----END', pem, re.S)
+cert = json.loads(base64.b64decode(''.join(block.group(1).split())))
+req = urllib.request.Request(
+    'https://api.cloudflare.com/client/v4/zones/' + cert['zoneID'],
+    headers={'Authorization': 'Bearer ' + cert['apiToken']})
+print(json.load(urllib.request.urlopen(req, timeout=20))['result']['name'])
+PY
+)" || fail "Could not read the Cloudflare domain of $CERT."
+echo "Authorized domain: $ZONE"
+case "$HOSTNAME_" in
+  "$ZONE" | *."$ZONE") ;;
+  *) fail "$HOSTNAME_ is not in $ZONE. Use a hostname in $ZONE, or delete $CERT and rerun to authorize another domain." ;;
+esac
 
 # ---------------------------------------------------------------------------
 step "Tunnel '$TUNNEL_NAME'"
@@ -111,13 +130,14 @@ fi
 step "DNS: $HOSTNAME_ -> tunnel '$TUNNEL_NAME'"
 # Fails without changing anything if the hostname already points elsewhere.
 cf route dns "$TUNNEL_NAME" "$HOSTNAME_"
+echo "OK"
 
 TUNNEL_TOKEN="$(cf token "$TUNNEL_NAME")"
 [ -n "$TUNNEL_TOKEN" ] || fail "Could not read the tunnel token."
 
 # ---------------------------------------------------------------------------
 step "Connecting to $SERVER"
-SOCKET_DIR="$(mktemp -d)"
+SOCKET_DIR="$(mktemp -d /tmp/pt.XXXXXX)" # macOS limits socket paths to 104 bytes
 SSH_OPTS=(-o ControlMaster=auto -o "ControlPath=$SOCKET_DIR/%C" -o ControlPersist=10m)
 # Commands in single quotes are expanded on the server, on purpose.
 remote() { ssh "${SSH_OPTS[@]}" "$SERVER" "$@"; }
@@ -141,7 +161,7 @@ if ! remote 'docker compose version >/dev/null 2>&1'; then
   remote_tty 'curl -fsSL https://get.docker.com | sudo sh && sudo usermod -aG docker "$USER"'
   # Group membership applies to new sessions only.
   close_ssh
-  SOCKET_DIR="$(mktemp -d)"
+  SOCKET_DIR="$(mktemp -d /tmp/pt.XXXXXX)" # macOS limits socket paths to 104 bytes
   SSH_OPTS=(-o ControlMaster=auto -o "ControlPath=$SOCKET_DIR/%C" -o ControlPersist=10m)
   remote 'docker compose version' || fail "Docker still not usable. Log in to the server again and rerun."
 fi
