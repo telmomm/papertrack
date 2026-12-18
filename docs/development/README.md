@@ -13,6 +13,7 @@
 ```sh
 pnpm install
 cp .env.example .env                                   # development settings, never committed
+deploy/vault-key.sh init                               # vault keys, in deploy/secrets/
 docker compose -f deploy/compose.dev.yaml up -d        # PostgreSQL on 127.0.0.1:5432
 pnpm --filter @papertrack/api migrate                  # apply migrations
 pnpm dev                                               # web, api and worker in watch mode

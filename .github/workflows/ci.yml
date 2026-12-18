@@ -83,7 +83,7 @@ jobs:
         run: docker compose config --quiet
 
       - name: Check shell scripts
-        run: shellcheck deploy/setup.sh deploy/backup/backup.sh
+        run: shellcheck deploy/setup.sh deploy/vault-key.sh deploy/backup/backup.sh
 
   secrets:
     name: Secret scan

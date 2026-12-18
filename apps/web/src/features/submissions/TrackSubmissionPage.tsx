@@ -177,7 +177,11 @@ function TrackSubmissionForm({
                   value={trackingUrl}
                   onChange={(e) => setTrackingUrl(e.target.value)}
                   error={fieldErrors.trackingUrl}
-                  hint="It stays in this browser and is shown only by its domain."
+                  hint={
+                    store.mode === 'server'
+                      ? 'It is sealed on the PaperTrack server: only the checker can read it, and it is shown only by its domain.'
+                      : 'It stays in this browser and is shown only by its domain.'
+                  }
                 />
               )}
               {usesLink && manuscripts.length > 0 && (

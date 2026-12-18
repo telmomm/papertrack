@@ -8,6 +8,7 @@ import {
 } from '@papertrack/connector-core';
 import { type ChecksStore, createPgStore, type Database, type DueCheck } from '@papertrack/db';
 import { isClosedEventType } from '@papertrack/domain';
+import type { Vault } from '@papertrack/vault';
 import { z } from 'zod';
 
 export const CheckJobSchema = z.object({
@@ -18,6 +19,8 @@ export type CheckJob = z.infer<typeof CheckJobSchema>;
 
 export interface CheckDependencies {
   db: Database;
+  /** Opens the sealed tracking links. */
+  vault: Vault;
   checks: ChecksStore;
   connectors: readonly TrackingConnector[];
   fetch: FetchLike;
@@ -31,7 +34,7 @@ export type CheckRun = 'checked' | 'failed' | 'closed' | 'unsupported' | 'gone';
  * next check. Never logs or returns the tracking link.
  */
 export async function runCheck(deps: CheckDependencies, job: CheckJob): Promise<CheckRun> {
-  const store = createPgStore(deps.db, job.userId);
+  const store = createPgStore(deps.db, job.userId, { vault: deps.vault });
   const submission = await store.submissions.get(job.submissionId);
   if (!submission) return 'gone';
   const previous = await deps.checks.get(job.userId, job.submissionId);

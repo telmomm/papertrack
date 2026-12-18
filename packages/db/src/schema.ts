@@ -91,8 +91,13 @@ export const submissions = pgTable(
     platformId: text('platform_id'),
     submissionReference: text('submission_reference'),
     submittedAt: text('submitted_at'),
-    /** Personal tracking link. Sealed (encrypted) from Milestone S5. */
-    trackingUrl: text('tracking_url'),
+    /**
+     * Personal tracking link, sealed (@papertrack/vault, purpose
+     * `tracking-url`): only the worker can read it.
+     */
+    trackingUrlSealed: text('tracking_url_sealed'),
+    /** Host of the tracking link (not secret), to show where it points. */
+    trackingUrlHost: text('tracking_url_host'),
     ...versioned,
   },
   (table) => [
@@ -191,4 +196,42 @@ export const submissionChecks = pgTable(
     }).onDelete('cascade'),
     index('submission_checks_next_idx').on(table.nextCheckAt),
   ],
+);
+
+/**
+ * Accounts of submission portals that require signing in (ADR 0002). The
+ * credentials and the portal session are sealed: the api can write them but
+ * only the worker can read them. Deleting the account (or the user) deletes
+ * them.
+ */
+export const portalAccounts = pgTable(
+  'portal_accounts',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    /** Portal catalogue id (@papertrack/domain PORTALS). */
+    portalId: text('portal_id').notNull(),
+    /** Address of the portal site, for portals with a site per journal. */
+    siteUrl: text('site_url'),
+    label: text('label'),
+    /** Masked username, to tell accounts apart. */
+    usernameHint: text('username_hint').notNull(),
+    /** Sealed JSON `{ username, password }` (purpose `portal-credentials`). */
+    credentialsSealed: text('credentials_sealed').notNull(),
+    /** Sealed portal session (purpose `portal-session`), kept by the worker. */
+    sessionSealed: text('session_sealed'),
+    status: text('status').notNull().default('pending'),
+    attentionReason: text('attention_reason'),
+    statusMessage: text('status_message'),
+    lastVerifiedAt: instant('last_verified_at'),
+    /** When the user last asked to test the sign-in (rate limit). */
+    testRequestedAt: instant('test_requested_at'),
+    createdAt: instant('created_at').notNull().defaultNow(),
+    updatedAt: instant('updated_at').notNull().defaultNow(),
+  },
+  (table) => [index('portal_accounts_user_idx').on(table.userId)],
 );

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { createSealer, createVault, generateVaultKeys } from '@papertrack/vault';
 import pg from 'pg';
 import { runMigrations } from './client.ts';
 
@@ -42,3 +43,8 @@ export async function createTestDatabase(
     },
   };
 }
+
+/** A vault for tests: `testVault` opens (worker), `testSealer` only seals (api). */
+const testKeys = generateVaultKeys();
+export const testVault = createVault(testKeys.privateKeyPem);
+export const testSealer = createSealer(testKeys.publicKeyPem);

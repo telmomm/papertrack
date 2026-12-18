@@ -8,6 +8,7 @@ import { buttonClasses } from '../../components/styles.ts';
 import { signInUrl, useSession, type SessionUser } from '../../data/session.ts';
 import { MoveLocalData } from './MoveLocalData.tsx';
 import { OrcidIcon } from './OrcidIcon.tsx';
+import { PortalAccounts } from './PortalAccounts.tsx';
 
 const SIGN_IN_ERRORS: Record<string, string> = {
   denied: 'You cancelled the sign-in at ORCID.',
@@ -93,7 +94,7 @@ function SignedIn({ user }: { user: SessionUser }) {
   async function onDelete() {
     const confirmed = await confirm({
       title: 'Delete your PaperTrack account?',
-      body: 'Your account and all its manuscripts, submissions and events are deleted from the server. This cannot be undone: export a backup first (Settings) if you may need it.',
+      body: 'Your account and all its manuscripts, submissions, events and portal accounts are deleted from the server. This cannot be undone: export a backup first (Settings) if you may need it.',
       confirmLabel: 'Delete account',
       tone: 'danger',
     });
@@ -120,6 +121,7 @@ function SignedIn({ user }: { user: SessionUser }) {
         </Button>
         {error && <FormError>{error}</FormError>}
       </Card>
+      <PortalAccounts />
       <MoveLocalData />
       <Card className="space-y-3 p-6">
         <h2 className="text-lg font-bold">Delete account</h2>

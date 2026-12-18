@@ -9,6 +9,9 @@ import {
   type PaperTrackStore,
   type Submission,
   type TrackedSubmission,
+  getPublisher,
+  isRedactedTrackingUrl,
+  linkHost,
   type TrackingSnapshot,
 } from '@papertrack/domain';
 import { canCheckNow, findConnector, type TrackingConnector } from '@papertrack/connector-core';
@@ -16,7 +19,7 @@ import type { SubmissionCheck } from '@papertrack/db';
 import { Hono, type Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import type { AuthEnv } from '../auth/routes.ts';
-import type { CheckQueue } from './check-queue.ts';
+import type { CheckQueue } from '../queues.ts';
 
 /** Opens the store of one user. */
 export type StoreFactory = (userId: string) => PaperTrackStore;
@@ -112,11 +115,31 @@ export function createDataRoutes(storeFor: StoreFactory, tracking: TrackingOptio
     return c.body(null, 204);
   });
   // Automatic checks (by the worker)
+
+  /**
+   * Whether the worker can check this submission. The api sees tracking links
+   * redacted (they are sealed), so it goes by publisher and host; the link was
+   * validated when it was stored.
+   */
+  function canCheck(submission: Submission): boolean {
+    const url = submission.trackingUrl;
+    if (url === null) return false;
+    if (!isRedactedTrackingUrl(url)) return findConnector(submission, tracking.connectors) !== null;
+    const host = linkHost(url);
+    const publisher = getPublisher(submission.publisherId);
+    return (
+      host !== null &&
+      publisher !== undefined &&
+      publisher.trackingUrlHosts.includes(host) &&
+      tracking.connectors.some((connector) => connector.publisherId === publisher.id)
+    );
+  }
+
   async function trackedSubmission(c: Context<AuthEnv>) {
     const userId = userOf(c);
     const submission = await store(c).submissions.get(c.req.param('id') ?? '');
     if (!submission) return null;
-    const supported = findConnector(submission, tracking.connectors) !== null;
+    const supported = canCheck(submission);
     const check = await tracking.getCheck(userId, submission.id);
     return { userId, submission, supported, check };
   }

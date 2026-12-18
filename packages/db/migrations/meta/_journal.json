@@ -22,6 +22,13 @@
       "when": 1797614542625,
       "tag": "0002_submission_checks",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797618474457,
+      "tag": "0003_sealed_secrets",
+      "breakpoints": true
     }
   ]
 }

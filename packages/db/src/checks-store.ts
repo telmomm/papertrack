@@ -46,7 +46,7 @@ export function createChecksStore(db: Database): ChecksStore {
         )
         .where(
           and(
-            isNotNull(submissions.trackingUrl),
+            isNotNull(submissions.trackingUrlSealed),
             inArray(submissions.publisherId, [...publisherIds]),
             or(
               isNull(submissionChecks.nextCheckAt),

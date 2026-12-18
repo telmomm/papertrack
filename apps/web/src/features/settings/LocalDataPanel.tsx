@@ -187,7 +187,7 @@ export function LocalDataPanel() {
       </h2>
       <p className="mt-2 max-w-2xl text-sm text-brand-slate">
         {inAccount
-          ? 'Your manuscripts are kept in your PaperTrack account, so you see them wherever you sign in. Export a backup whenever you like.'
+          ? 'Your manuscripts are kept in your PaperTrack account, so you see them wherever you sign in. Export a backup whenever you like: tracking links are sealed, so a backup records only their site.'
           : "PaperTrack keeps your manuscripts in this browser's local storage (IndexedDB). Export a backup to move your data to another browser or device."}
       </p>
 

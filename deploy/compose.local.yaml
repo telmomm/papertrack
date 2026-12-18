@@ -1,4 +1,5 @@
 # Local trial of the full stack without a tunnel: http://localhost:8080
+#   ./vault-key.sh init   # once
 #   docker compose -f compose.yaml -f compose.local.yaml up -d --build
 services:
   web:

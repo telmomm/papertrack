@@ -1,6 +1,6 @@
 # ADR 0002 — Portal credentials sealed with a public key; only the worker decrypts
 
-- **Status:** accepted (December 2026), implemented in Milestone S5
+- **Status:** accepted (December 2026), implemented in Milestone S5 (`packages/vault`)
 
 ## Context
 

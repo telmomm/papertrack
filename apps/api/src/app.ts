@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { createAuth, sameOriginWrites, type AuthEnv, type AuthOptions } from './auth/routes.ts';
 import { createDataRoutes, type StoreFactory, type TrackingOptions } from './data/routes.ts';
+import { createPortalRoutes, type PortalOptions } from './portals/routes.ts';
 
 export interface AppDependencies {
   version: string;
@@ -10,6 +11,7 @@ export interface AppDependencies {
   /** The data store of a signed-in user. */
   storeFor: StoreFactory;
   tracking: TrackingOptions;
+  portals: PortalOptions;
 }
 
 /** Error body shared by every endpoint: never internal details. */
@@ -40,6 +42,7 @@ export function createApp(deps: AppDependencies) {
   app.use('*', auth.session);
   app.route('/', auth.routes);
   app.route('/data', createDataRoutes(deps.storeFor, deps.tracking));
+  app.route('/portal-accounts', createPortalRoutes(deps.portals));
 
   app.notFound((c) => c.json(errorBody('not_found', 'Not found.'), 404));
 

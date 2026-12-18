@@ -13,6 +13,7 @@ open ports. Everything lives in [`deploy/`](../../deploy).
 | `compose.local.yaml` | Publishes `web` on `127.0.0.1:8080` to try the stack locally     |
 | `compose.dev.yaml`   | PostgreSQL only, for development                                 |
 | `backup/backup.sh`   | Daily `pg_dump` with rotation                                    |
+| `vault-key.sh`       | Vault key pair: create, rotate, prune (below)                    |
 | `setup.sh`           | One-command deployment from your computer (below)                |
 | `.env.example`       | Settings for `deploy/.env` (never committed)                     |
 
@@ -85,14 +86,15 @@ ssh user@server 'cd papertrack/deploy && docker compose --profile tunnel logs -f
 ### Without the script
 
 On the server: clone the repository, copy `deploy/.env.example` to `deploy/.env`, fill it in
-(the tunnel token comes from `cloudflared tunnel token papertrack`) and run
-`docker compose --profile tunnel up -d --build` in `deploy/`.
+(the tunnel token comes from `cloudflared tunnel token papertrack`), run `./vault-key.sh init`
+and `docker compose --profile tunnel up -d --build` in `deploy/`.
 
 ## Trying the stack locally
 
 ```sh
 cd deploy
 cp .env.example .env    # any password; PUBLIC_URL=http://localhost:8080
+./vault-key.sh init
 docker compose -f compose.yaml -f compose.local.yaml up -d --build
 open http://localhost:8080
 docker compose -f compose.yaml -f compose.local.yaml down -v   # stop and delete data
@@ -111,8 +113,29 @@ gunzip -c backups/papertrack-<timestamp>.sql.gz | docker compose exec -T postgre
 docker compose start api worker
 ```
 
-From Milestone S5, also keep a copy of the credential key pair outside the server: without the
-private key, stored portal credentials cannot be opened (users would have to enter them again).
+Database backups contain tracking links and portal credentials only sealed. **Keep a copy of
+`deploy/secrets/vault-private.pem` outside the server, apart from the database backups**: without
+it, sealed values cannot be opened and users must enter their tracking links and portal
+accounts again (nothing else is lost).
+
+## Vault keys
+
+Tracking links and portal credentials are sealed with the vault's public key; only the `worker`
+holds the private key ([ADR 0002](../adr/0002-sealed-portal-credentials.md)). `setup.sh` creates
+the key pair on the server, in `deploy/secrets/` (mode 600, never copied off by the script):
+`vault-private.pem` is mounted only into `worker`, `vault-public.pem` only into `api`.
+
+To rotate the key (yearly, or if the private key may have leaked), on the server in `deploy/`:
+
+```sh
+./vault-key.sh rotate                              # new key first; the old one stays
+docker compose up -d --force-recreate api worker   # the worker reseals old values
+docker compose logs worker | grep 'vault reseal'   # until nothing is left to reseal
+./vault-key.sh prune                               # keep only the new key
+docker compose up -d --force-recreate worker
+```
+
+`./vault-key.sh status` lists the key ids (the worker logs the current one at start).
 
 ## Logs
 

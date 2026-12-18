@@ -1,5 +1,7 @@
 import {
   DomainValidationError,
+  isRedactedTrackingUrl,
+  linkHost,
   PUBLISHERS,
   type Submission,
   type SubmissionInput,
@@ -8,6 +10,7 @@ import { type FormEvent, useState } from 'react';
 import { Button } from '../../components/Button.tsx';
 import { FormError, SelectField, TextField } from '../../components/Field.tsx';
 import { Card } from '../../components/Layout.tsx';
+import { store } from '../../data/store.ts';
 import { todayIsoDate } from '../../lib/dates.ts';
 import { PLATFORMS } from './catalog.ts';
 
@@ -38,7 +41,10 @@ export function SubmissionForm({
   );
   const [publisherId, setPublisherId] = useState(initial?.publisherId ?? '');
   const [platformId, setPlatformId] = useState(initial?.platformId ?? '');
-  const [trackingUrl, setTrackingUrl] = useState(initial?.trackingUrl ?? '');
+  // On the server the link is sealed: the form gets it redacted and cannot show it.
+  const sealedLink = isRedactedTrackingUrl(initial?.trackingUrl) ? initial?.trackingUrl : null;
+  const [trackingUrl, setTrackingUrl] = useState(sealedLink ? '' : (initial?.trackingUrl ?? ''));
+  const [removeSealedLink, setRemoveSealedLink] = useState(false);
   const [recordReceivedEvent, setRecordReceivedEvent] = useState(true);
   const [fieldErrors, setFieldErrors] = useState<Readonly<Record<string, string>>>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -57,7 +63,7 @@ export function SubmissionForm({
           submittedAt: submittedAt || null,
           publisherId: publisherId || null,
           platformId: platformId || null,
-          trackingUrl: trackingUrl.trim() || null,
+          trackingUrl: trackingUrl.trim() || (removeSealedLink ? null : (sealedLink ?? null)),
         },
         recordReceivedEvent: isNew && recordReceivedEvent,
       });
@@ -139,8 +145,25 @@ export function SubmissionForm({
           value={trackingUrl}
           onChange={(e) => setTrackingUrl(e.target.value)}
           error={fieldErrors.trackingUrl}
-          hint="Personal link from the publisher. It stays in this browser."
+          hint={
+            sealedLink
+              ? `A link to ${linkHost(sealedLink) ?? 'the publisher'} is saved, sealed: nobody can see it, not even you. Paste a new one to replace it.`
+              : store.mode === 'server'
+                ? 'Personal link from the publisher. It is sealed on the PaperTrack server: only the checker can read it.'
+                : 'Personal link from the publisher. It stays in this browser.'
+          }
         />
+        {sealedLink && !trackingUrl.trim() && (
+          <label className="flex items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              className="mt-0.5 size-4 accent-brand-navy"
+              checked={removeSealedLink}
+              onChange={(e) => setRemoveSealedLink(e.target.checked)}
+            />
+            <span>Remove the saved tracking link</span>
+          </label>
+        )}
         {isNew && (
           <label className="flex items-start gap-2 text-sm">
             <input

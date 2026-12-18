@@ -21,9 +21,12 @@ import {
   type Submission,
   SubmissionSchema,
   systemContext,
+  isRedactedTrackingUrl,
+  linkHost,
   type TrackingSnapshot,
   TrackingSnapshotSchema,
 } from '@papertrack/domain';
+import type { SealContext, Sealer, Vault } from '@papertrack/vault';
 import { and, asc, desc, eq } from 'drizzle-orm';
 import type { Database } from './client.ts';
 import { editorialEvents, manuscripts, submissions, trackingSnapshots } from './schema.ts';
@@ -59,20 +62,6 @@ const toManuscript = (row: ManuscriptRow): Manuscript => ({
   revision: row.revision,
 });
 
-const toSubmission = (row: SubmissionRow): Submission => ({
-  id: row.id,
-  manuscriptId: row.manuscriptId,
-  journalName: row.journalName,
-  publisherId: row.publisherId,
-  platformId: row.platformId,
-  submissionReference: row.submissionReference,
-  submittedAt: row.submittedAt,
-  trackingUrl: row.trackingUrl,
-  createdAt: iso(row.createdAt),
-  updatedAt: iso(row.updatedAt),
-  revision: row.revision,
-});
-
 const toEvent = (row: EventRow): EditorialEvent => ({
   id: row.id,
   submissionId: row.submissionId,
@@ -100,15 +89,100 @@ const toSnapshot = (row: SnapshotRow): TrackingSnapshot => ({
   evidence: row.evidence,
 });
 
+export interface PgStoreOptions {
+  /**
+   * Seals tracking links. With the whole {@link Vault} (the worker) links are
+   * read back in clear; with only a {@link Sealer} (the api) they are read
+   * back redacted to their site (`https://host/`), see `redactTrackingUrl`.
+   */
+  vault: Sealer | Vault;
+  ctx?: DomainContext;
+}
+
+const canOpen = (vault: Sealer | Vault): vault is Vault => 'open' in vault;
+
+interface StoredLink {
+  trackingUrlSealed: string | null;
+  trackingUrlHost: string | null;
+}
+
 /**
  * {@link PaperTrackStore} over PostgreSQL for one user. Every query is scoped
- * to `userId`; the database also refuses links between users' rows.
+ * to `userId`; the database also refuses links between users' rows. Tracking
+ * links are stored sealed (ADR 0002).
  */
 export function createPgStore(
   db: Database,
   userId: string,
-  ctx: DomainContext = systemContext,
+  { vault, ctx = systemContext }: PgStoreOptions,
 ): PaperTrackStore {
+  const opener = canOpen(vault) ? vault : null;
+  const linkContext = (submissionId: string): SealContext => ({
+    purpose: 'tracking-url',
+    userId,
+    recordId: submissionId,
+  });
+
+  function toSubmission(row: SubmissionRow): Submission {
+    let trackingUrl: string | null = null;
+    if (row.trackingUrlSealed !== null) {
+      trackingUrl = opener
+        ? opener.open(row.trackingUrlSealed, linkContext(row.id))
+        : `https://${row.trackingUrlHost ?? 'unknown.invalid'}/`;
+    }
+    return {
+      id: row.id,
+      manuscriptId: row.manuscriptId,
+      journalName: row.journalName,
+      publisherId: row.publisherId,
+      platformId: row.platformId,
+      submissionReference: row.submissionReference,
+      submittedAt: row.submittedAt,
+      trackingUrl,
+      createdAt: iso(row.createdAt),
+      updatedAt: iso(row.updatedAt),
+      revision: row.revision,
+    };
+  }
+
+  /** Whether `url` is the link already stored (as the api or the worker sees it). */
+  function sameLink(submissionId: string, url: string, stored: StoredLink): boolean {
+    if (stored.trackingUrlSealed === null) return false;
+    if (isRedactedTrackingUrl(url)) return linkHost(url) === stored.trackingUrlHost;
+    if (!opener) return false;
+    try {
+      return opener.open(stored.trackingUrlSealed, linkContext(submissionId)) === url;
+    } catch {
+      return false;
+    }
+  }
+
+  /** Columns for a link: the stored sealed value when unchanged, else a new one. */
+  function linkColumns(
+    submissionId: string,
+    url: string | null,
+    stored: StoredLink | undefined,
+  ): StoredLink {
+    if (url === null) return { trackingUrlSealed: null, trackingUrlHost: null };
+    if (stored && sameLink(submissionId, url, stored)) return stored;
+    return {
+      trackingUrlSealed: vault.seal(url, linkContext(submissionId)),
+      trackingUrlHost: linkHost(url)?.toLowerCase() ?? null,
+    };
+  }
+
+  async function storedLinks(ex: Executor, id?: string): Promise<Map<string, StoredLink>> {
+    const rows = await ex
+      .select({
+        id: submissions.id,
+        trackingUrlSealed: submissions.trackingUrlSealed,
+        trackingUrlHost: submissions.trackingUrlHost,
+      })
+      .from(submissions)
+      .where(id === undefined ? eq(submissions.userId, userId) : own.submission(id));
+    return new Map(rows.map(({ id: key, ...link }) => [key, link]));
+  }
+
   const own = {
     manuscript: (id: string) => and(eq(manuscripts.userId, userId), eq(manuscripts.id, id)),
     submission: (id: string) => and(eq(submissions.userId, userId), eq(submissions.id, id)),
@@ -139,8 +213,12 @@ export function createPgStore(
   }
 
   async function putSubmission(ex: Executor, input: Submission) {
-    const { id, ...fields } = parseWith(SubmissionSchema, input, 'Invalid submission');
-    await requireManuscript(ex, fields.manuscriptId);
+    const { id, trackingUrl, ...rest } = parseWith(SubmissionSchema, input, 'Invalid submission');
+    await requireManuscript(ex, rest.manuscriptId);
+    const fields = {
+      ...rest,
+      ...linkColumns(id, trackingUrl, (await storedLinks(ex, id)).get(id)),
+    };
     await ex
       .insert(submissions)
       .values({ id, userId, ...fields })
@@ -347,12 +425,20 @@ export function createPgStore(
       // Validate shape and referential integrity before touching stored data.
       const valid = parseExport(createExport(data, ctx)).data;
       await db.transaction(async (tx) => {
+        // Links come back redacted from an export of this account: keep the sealed ones.
+        const links = await storedLinks(tx);
         await clearAll(tx);
         for (const rows of chunks(valid.manuscripts)) {
           await tx.insert(manuscripts).values(rows.map((row) => ({ ...row, userId })));
         }
         for (const rows of chunks(valid.submissions)) {
-          await tx.insert(submissions).values(rows.map((row) => ({ ...row, userId })));
+          await tx.insert(submissions).values(
+            rows.map(({ trackingUrl, ...row }) => ({
+              ...row,
+              ...linkColumns(row.id, trackingUrl, links.get(row.id)),
+              userId,
+            })),
+          );
         }
         for (const rows of chunks(valid.events)) {
           await tx.insert(editorialEvents).values(rows.map((row) => ({ ...row, userId })));

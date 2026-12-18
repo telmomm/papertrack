@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createApp } from './app.ts';
 import { loadConfig } from './config.ts';
-import { fakeTracking, memoryAuthStore, PUBLIC_URL, testApp } from './test/fakes.ts';
+import { fakePortals, fakeTracking, memoryAuthStore, PUBLIC_URL, testApp } from './test/fakes.ts';
 
 function appWithDatabase(up: boolean) {
   return createApp({
@@ -11,6 +11,7 @@ function appWithDatabase(up: boolean) {
       throw new Error('unused');
     },
     tracking: fakeTracking().tracking,
+    portals: fakePortals().portals,
     auth: { store: memoryAuthStore().store, orcid: null, publicUrl: PUBLIC_URL, sessionDays: 30 },
   });
 }

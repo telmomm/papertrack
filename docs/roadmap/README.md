@@ -84,10 +84,18 @@ without loss.
 Acceptance: an Elsevier submission updates without the user opening the app · failures back off
 and are visible.
 
-### S5 — Portal accounts and credential vault ⏳
+### S5 — Portal accounts and credential vault ✅
 
-Sealed credentials ([ADR 0002](../adr/0002-sealed-portal-credentials.md)), also for tracking links;
-add, test, update and delete a portal account; "needs attention" state (2FA, CAPTCHA, wrong password); key rotation.
+- [x] `packages/vault`: RSA-OAEP-wrapped AES-256-GCM, bound to purpose, user and record
+      ([ADR 0002](../adr/0002-sealed-portal-credentials.md)); keys made on the server by
+      `deploy/vault-key.sh`, the private one mounted only into `worker`.
+- [x] Tracking links sealed in the database; the api shows them redacted to their site.
+- [x] Portal accounts: connect, test sign-in, change credentials, disconnect (Account page);
+      statuses _not verified yet_, _connected_, _needs attention_ (wrong password, two-step
+      sign-in, CAPTCHA, locked account).
+- [x] Worker job `portal-account-test` and the `PortalConnector` contract for S6 and S7 (no portal
+      can be signed in to yet: accounts can be connected and wait for their connector).
+- [x] Key rotation: `vault-key.sh rotate`, the worker reseals old values, then `prune`.
 
 Acceptance: `api` cannot decrypt credentials · deleting an account deletes its secrets · logs
 contain no secrets.
@@ -113,6 +121,6 @@ tagged release.
 - [ ] Elsevier submissions are checked on a schedule.
 - [ ] At least one sign-in portal (ScholarOne or SNAPP) is followed automatically, or its
       infeasibility is documented.
-- [ ] Portal credentials are sealed and can only be opened by `worker`.
+- [x] Portal credentials are sealed and can only be opened by `worker`.
 - [ ] No secrets in the repository, the images or the frontend.
 - [ ] Documentation explains the limitations of each portal.

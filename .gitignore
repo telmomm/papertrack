@@ -12,6 +12,9 @@ coverage/
 .dev.vars
 .dev.vars.*
 
+# Vault keys (deploy/vault-key.sh)
+deploy/secrets/
+
 # Environment files (only .env.example is committed)
 .env
 .env.*

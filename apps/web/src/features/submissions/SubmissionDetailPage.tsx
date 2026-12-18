@@ -1,4 +1,4 @@
-import { type EditorialEvent, linkHost } from '@papertrack/domain';
+import { type EditorialEvent, isRedactedTrackingUrl, linkHost } from '@papertrack/domain';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useConfirm } from '../../app/confirm-context.ts';
@@ -59,7 +59,12 @@ export function SubmissionDetailPage() {
     ['Submitted', submission.submittedAt ? formatDate(submission.submittedAt) : null],
     ['Publisher', publisherName(submission.publisherId)],
     ['Platform', platformName(submission.platformId)],
-    ['Tracking link', submission.trackingUrl ? linkHost(submission.trackingUrl) : null],
+    [
+      'Tracking link',
+      submission.trackingUrl
+        ? `${linkHost(submission.trackingUrl) ?? 'Saved'}${isRedactedTrackingUrl(submission.trackingUrl) ? ' (sealed)' : ''}`
+        : null,
+    ],
   ];
 
   return (

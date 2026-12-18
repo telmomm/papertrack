@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { serve } from '@hono/node-server';
 import { elsevierTrackUrlConnector } from '@papertrack/connector-elsevier-track-url';
 import {
@@ -5,17 +6,20 @@ import {
   createAuthStore,
   createChecksStore,
   createPgStore,
+  createPortalAccountsStore,
   pingDatabase,
 } from '@papertrack/db';
+import { createSealer } from '@papertrack/vault';
 import { createApp } from './app.ts';
 import { createOrcidClient } from './auth/orcid.ts';
 import { loadConfig } from './config.ts';
-import { createCheckQueue } from './data/check-queue.ts';
+import { createQueues } from './queues.ts';
 
 const config = loadConfig();
 const database = connectDatabase(config.DATABASE_URL);
 const checks = createChecksStore(database.db);
-const queue = createCheckQueue(config.DATABASE_URL);
+const queues = createQueues(config.DATABASE_URL);
+const sealer = createSealer(readFileSync(config.VAULT_PUBLIC_KEY_FILE, 'utf8'));
 
 const orcid =
   config.ORCID_CLIENT_ID && config.ORCID_CLIENT_SECRET
@@ -35,11 +39,16 @@ if (!orcid) {
 const app = createApp({
   version: config.APP_VERSION,
   pingDatabase: () => pingDatabase(database.pool),
-  storeFor: (userId) => createPgStore(database.db, userId),
+  storeFor: (userId) => createPgStore(database.db, userId, { vault: sealer }),
   tracking: {
     connectors: [elsevierTrackUrlConnector],
     getCheck: (userId, submissionId) => checks.get(userId, submissionId),
-    queue,
+    queue: queues.checks,
+  },
+  portals: {
+    accounts: createPortalAccountsStore(database.db),
+    sealer,
+    queue: queues.portalTests,
   },
   auth: {
     store: createAuthStore(database.db),
@@ -60,7 +69,7 @@ async function shutdown(signal: string) {
   stopping = true;
   console.log(JSON.stringify({ level: 'info', msg: 'shutting down', signal }));
   server.close();
-  await queue.stop();
+  await queues.stop();
   await database.close();
   process.exit(0);
 }

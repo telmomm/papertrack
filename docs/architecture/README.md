@@ -41,7 +41,8 @@ joins `web`, `api` and `cloudflared`; `egress` (Internet) is given only to `work
 1. The browser loads the SPA from `web` and calls `/api/v1/…` on the same origin (cookie session,
    no CORS).
 2. `api` validates input with Zod, reads and writes PostgreSQL, and enqueues jobs.
-3. `worker` picks up jobs (`check-submission`, `sync-portal-account`, the `schedule` cron), runs the
+3. `worker` picks up jobs (`tracking-check`, `portal-account-test`, `sync-portal-account`, the
+   `schedule` cron), runs the
    matching connector and stores the observation: it fills empty fields, appends a status event
    when the status changes, and records a snapshot.
 
@@ -62,6 +63,11 @@ origin.
 | `/data/…`                          | The signed-in user's data (below)                                     |
 | `GET /data/submissions/:id/check`  | Automatic checks: last check, last error, next check                  |
 | `POST /data/submissions/:id/check` | Check now (queued for the worker; at most every 10 min, else `429`)   |
+| `GET /portal-accounts`             | Portal accounts: portal, masked username, status; never credentials   |
+| `POST /portal-accounts`            | Connect an account; credentials are sealed on arrival                 |
+| `PATCH /portal-accounts/:id`       | Change the name, or replace username and password together            |
+| `DELETE /portal-accounts/:id`      | Disconnect: deletes the account and its sealed values                 |
+| `POST /portal-accounts/:id/test`   | Test the sign-in (queued; at most once a minute, else `429`)          |
 
 The `/data` routes mirror the store interface (`PaperTrackStore`), one route per operation:
 `manuscripts`, `submissions`, `tracked`, `events`, `snapshots` and `observations` (list, get,
@@ -99,7 +105,10 @@ attention" instead of retrying; unknown statuses are kept as worded, never norma
 - Per-user isolation in the repositories and in the database itself: child rows reference their
   parent together with `user_id` (composite foreign keys).
 - Portal credentials, portal sessions and tracking links are sealed with a public key held by
-  `api`; only `worker` has the private key ([ADR 0002](../adr/0002-sealed-portal-credentials.md)).
+  `api`; only `worker` has the private key ([ADR 0002](../adr/0002-sealed-portal-credentials.md),
+  [`packages/vault`](../../packages/vault)). The api shows a tracking link only redacted to its
+  site (`https://host/`); storing that back keeps the sealed link. Keys rotate without downtime:
+  the worker reseals old values with the newest key.
 - Minimal personal data; full export and account deletion (cascading).
 
 ## Building blocks

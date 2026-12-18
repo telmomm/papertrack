@@ -7,7 +7,12 @@ import {
   createPgStore,
   type DatabaseHandle,
 } from '@papertrack/db';
-import { createTestDatabase, testServerUrl, type TestDatabase } from '@papertrack/db/testing';
+import {
+  createTestDatabase,
+  testServerUrl,
+  testVault,
+  type TestDatabase,
+} from '@papertrack/db/testing';
 import { createManualEvent, trackSubmission } from '@papertrack/domain';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { type CheckDependencies, dueChecks, runCheck } from './checks.ts';
@@ -55,6 +60,7 @@ describe.skipIf(!testServerUrl)('scheduled checks', () => {
     handle = connectDatabase(database.url);
     deps = {
       db: handle.db,
+      vault: testVault,
       checks: createChecksStore(handle.db),
       connectors: [elsevierTrackUrlConnector],
       fetch: fakeFetch,
@@ -73,7 +79,7 @@ describe.skipIf(!testServerUrl)('scheduled checks', () => {
       orcid: `0000-0003-0000-${String(users).padStart(4, '0')}`,
       displayName: null,
     });
-    const store = createPgStore(handle.db, user.id);
+    const store = createPgStore(handle.db, user.id, { vault: testVault });
     const tracked = trackSubmission({ publisherId: 'elsevier', trackingUrl: LINK });
     await store.submissions.putTracked(tracked);
     return { userId: user.id, submissionId: tracked.submission.id, store };

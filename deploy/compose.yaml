@@ -51,6 +51,8 @@ services:
       ORCID_CLIENT_ID: ${ORCID_CLIENT_ID:-}
       ORCID_CLIENT_SECRET: ${ORCID_CLIENT_SECRET:-}
       ORCID_BASE_URL: ${ORCID_BASE_URL:-https://orcid.org}
+    # Public key only: the api seals secrets but cannot open them (ADR 0002).
+    secrets: [vault_public_key]
     depends_on:
       migrate: { condition: service_completed_successfully }
     read_only: true
@@ -62,6 +64,8 @@ services:
     image: papertrack-worker:${APP_VERSION:-dev}
     restart: unless-stopped
     environment: *app-env
+    # The only container that can open sealed secrets.
+    secrets: [vault_private_key]
     depends_on:
       migrate: { condition: service_completed_successfully }
     read_only: true
@@ -107,6 +111,14 @@ services:
 
 volumes:
   postgres-data:
+
+# Vault keys, made by deploy/vault-key.sh (deploy/setup.sh runs it). Not in
+# the database backups: back up secrets/vault-private.pem separately.
+secrets:
+  vault_private_key:
+    file: ./secrets/vault-private.pem
+  vault_public_key:
+    file: ./secrets/vault-public.pem
 
 networks:
   # No Internet access: database, api, worker, migrations, backups.

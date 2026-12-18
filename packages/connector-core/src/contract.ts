@@ -1,4 +1,9 @@
-import type { Confidence, NormalizedEventType, SourceType } from '@papertrack/domain';
+import {
+  ATTENTION_REASONS,
+  type Confidence,
+  type NormalizedEventType,
+  type SourceType,
+} from '@papertrack/domain';
 
 /**
  * Where a connector runs:
@@ -121,5 +126,65 @@ export class ConnectorError extends Error {
 
   get retryable(): boolean {
     return this.code === 'network_error' || this.code === 'timeout' || this.code === 'rate_limited';
+  }
+}
+
+/** Credentials of a portal account, opened by the worker just for a sign-in. */
+export interface PortalCredentials {
+  username: string;
+  /** Never log it, never put it in errors. */
+  password: string;
+}
+
+export interface PortalSignInInput {
+  /** Portal site, for portals with a site per journal. */
+  siteUrl: string | null;
+  credentials: PortalCredentials;
+  /** Session kept from the last sign-in (opaque to everyone but the connector). */
+  session: string | null;
+}
+
+export interface PortalContext {
+  now(): Date;
+  signal?: AbortSignal;
+}
+
+/**
+ * Connector of a portal that requires signing in (Milestones S6, S7). Runs
+ * only in the worker. Read only: it never submits, edits or replies.
+ */
+export interface PortalConnector {
+  portalId: string;
+  displayName: string;
+  /**
+   * Sign in (or confirm the stored session still works). Returns the session
+   * to keep for next time. Throws {@link PortalSignInError}.
+   */
+  signIn(input: PortalSignInInput, context: PortalContext): Promise<{ session: string | null }>;
+}
+
+export const PORTAL_SIGN_IN_ERROR_CODES = [
+  ...ATTENTION_REASONS,
+  'network_error',
+  'timeout',
+  'rate_limited',
+  'unexpected_response',
+] as const;
+export type PortalSignInErrorCode = (typeof PORTAL_SIGN_IN_ERROR_CODES)[number];
+
+/** Typed sign-in failure. Messages never include credentials. */
+export class PortalSignInError extends Error {
+  override name = 'PortalSignInError';
+
+  constructor(
+    readonly code: PortalSignInErrorCode,
+    message: string,
+  ) {
+    super(message);
+  }
+
+  /** Only the user can fix it (password, two-factor, CAPTCHA, locked account). */
+  get needsAttention(): boolean {
+    return (ATTENTION_REASONS as readonly string[]).includes(this.code);
   }
 }

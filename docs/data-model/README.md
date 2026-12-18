@@ -59,6 +59,12 @@ A tracking link may work as an access credential: it must be `https:`, without e
 credentials, and belong to the chosen publisher's tracking hosts (`trackSubmission`). The UI only
 ever shows its host.
 
+On the PaperTrack server the link is stored sealed (only the worker can open it) and the API
+returns it redacted to its site, e.g. `https://track.authorhub.elsevier.com/`
+(`redactTrackingUrl`, `isRedactedTrackingUrl`). Writing a submission back with its redacted link
+keeps the sealed one; an export made from an account therefore contains only the sites of its
+links.
+
 The current status of a submission is **derived** from its events (`latestEvent`), not stored.
 
 ### EditorialEvent (append-only)

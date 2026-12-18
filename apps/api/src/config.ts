@@ -20,6 +20,11 @@ const ConfigSchema = z
     ORCID_CLIENT_SECRET: z.string().trim().optional(),
     /** https://orcid.org, or https://sandbox.orcid.org for testing. */
     ORCID_BASE_URL: z.url().default('https://orcid.org'),
+    /**
+     * Vault public key (PEM). The api seals tracking links and portal
+     * credentials with it; it cannot open them (ADR 0002).
+     */
+    VAULT_PUBLIC_KEY_FILE: z.string().min(1).default('/run/secrets/vault_public_key'),
     SESSION_DAYS: z.coerce.number().int().min(1).max(365).default(30),
     /** Development only: sign in as any ORCID iD without ORCID. */
     AUTH_DEV_LOGIN: flag,

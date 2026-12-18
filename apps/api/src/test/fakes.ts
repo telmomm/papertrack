@@ -3,6 +3,9 @@ import { createApp } from '../app.ts';
 import type { AuthOptions } from '../auth/routes.ts';
 import type { OrcidClient } from '../auth/orcid.ts';
 import type { StoreFactory, TrackingOptions } from '../data/routes.ts';
+import type { PortalOptions } from '../portals/routes.ts';
+import type { PortalAccountsStore } from '@papertrack/db';
+import { testSealer } from '@papertrack/db/testing';
 import { elsevierTrackUrlConnector } from '@papertrack/connector-elsevier-track-url';
 import type { SubmissionCheck } from '@papertrack/db';
 
@@ -83,10 +86,31 @@ export function fakeTracking() {
         queued.push(job);
         return true;
       },
-      stop: async () => {},
     },
   };
   return { tracking, queued, checks };
+}
+
+/** Portal options with a given accounts store (none: any use throws). */
+export function fakePortals(
+  accounts: PortalAccountsStore = new Proxy({} as PortalAccountsStore, {
+    get: () => {
+      throw new Error('no portal accounts store in this test');
+    },
+  }),
+) {
+  const queued: { userId: string; accountId: string }[] = [];
+  const portals: PortalOptions = {
+    accounts,
+    sealer: testSealer,
+    queue: {
+      enqueue: async (job) => {
+        queued.push(job);
+        return true;
+      },
+    },
+  };
+  return { portals, queued };
 }
 
 export function testApp(
@@ -102,6 +126,7 @@ export function testApp(
     pingDatabase: async () => true,
     storeFor,
     tracking: fakeTracking().tracking,
+    portals: fakePortals().portals,
     auth: {
       store: memory.store,
       orcid: orcid.client,

@@ -1,6 +1,6 @@
 import { createManuscript, createSubmission, trackSubmission } from '@papertrack/domain';
 import { createLocalStore } from '@papertrack/storage-local';
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { localStore, store } from '../data/store.ts';
 import { renderApp } from './render-app.tsx';
@@ -12,6 +12,8 @@ let servers = 0;
 function stubAccountServer() {
   const account = createLocalStore({ databaseName: `account-${++servers}` });
   const calls: string[] = [];
+  const portalAccounts: Record<string, unknown>[] = [];
+  const sentPasswords: unknown[] = [];
   const ok = () => new Response(null, { status: 204 });
   vi.stubGlobal(
     'fetch',
@@ -23,6 +25,38 @@ function stubAccountServer() {
       const body = init?.body ? JSON.parse(String(init.body)) : undefined;
       const param = (name: string) => url.searchParams.get(name);
       const [, , , , kind, id] = url.pathname.split('/');
+      if (url.pathname.startsWith('/api/v1/portal-accounts')) {
+        const accountId = url.pathname.split('/')[4];
+        if (route === 'GET /api/v1/portal-accounts') return Response.json(portalAccounts);
+        if (route === 'POST /api/v1/portal-accounts') {
+          sentPasswords.push(body.password);
+          const created = {
+            id: `00000000-0000-4000-8000-00000000000${portalAccounts.length + 1}`,
+            portalId: body.portalId,
+            siteUrl: body.siteUrl,
+            label: body.label,
+            usernameHint: `${String(body.username).slice(0, 1)}•••`,
+            status: 'pending',
+            attentionReason: null,
+            statusMessage: null,
+            lastVerifiedAt: null,
+            createdAt: '2026-10-05T10:00:00.000Z',
+            updatedAt: '2026-10-05T10:00:00.000Z',
+            canTest: false,
+          };
+          portalAccounts.push(created);
+          return Response.json(created, { status: 201 });
+        }
+        const index = portalAccounts.findIndex((a) => a.id === accountId);
+        if (method === 'PATCH' && index >= 0) {
+          sentPasswords.push(body.credentials?.password);
+          return Response.json(portalAccounts[index]);
+        }
+        if (method === 'DELETE' && index >= 0) {
+          portalAccounts.splice(index, 1);
+          return ok();
+        }
+      }
       if (url.pathname.endsWith('/check')) {
         if (method === 'POST') {
           return Response.json(
@@ -53,6 +87,10 @@ function stubAccountServer() {
           id ? await account.manuscripts.get(id) : await account.manuscripts.list(),
         );
       }
+      if (method === 'PUT' && kind === 'submissions' && id) {
+        await account.submissions.put(body);
+        return ok();
+      }
       if (method === 'GET' && kind === 'submissions') {
         if (id) return Response.json(await account.submissions.get(id));
         const manuscriptId = param('manuscriptId');
@@ -81,7 +119,7 @@ function stubAccountServer() {
       return Response.json({ error: { code: 'not_found', message: route } }, { status: 404 });
     }),
   );
-  return { account, calls };
+  return { account, calls, portalAccounts, sentPasswords };
 }
 
 beforeEach(async () => {
@@ -149,5 +187,63 @@ describe('signed in', () => {
     expect(await screen.findByText(/Checked a moment ago/)).toBeInTheDocument();
     // The browser never called Elsevier itself.
     expect(calls.every((call) => call.includes(' /api/'))).toBe(true);
+  });
+
+  it('connects, updates and disconnects a portal account', async () => {
+    const { portalAccounts, sentPasswords } = stubAccountServer();
+    const { user } = renderApp('/account');
+
+    await user.click(await screen.findByRole('button', { name: 'Connect a portal account' }));
+    await user.selectOptions(screen.getByRole('combobox', { name: /Portal/ }), 'springer-nature');
+    await user.type(screen.getByRole('textbox', { name: /Username/ }), 'ada@uni.example');
+    await user.type(screen.getByLabelText(/^Password/), 'first-password');
+    await user.click(screen.getByRole('button', { name: 'Connect' }));
+
+    expect(await screen.findByText('Not verified yet')).toBeInTheDocument();
+    expect(screen.getByText(/cannot sign in to Springer Nature \(SNAPP\) yet/)).toBeInTheDocument();
+    expect(sentPasswords).toEqual(['first-password']);
+    // The password is never shown back.
+    expect(document.body.textContent).not.toContain('first-password');
+
+    await user.click(screen.getByRole('button', { name: 'Change username or password' }));
+    await user.type(screen.getByRole('textbox', { name: /Username/ }), 'ada@uni.example');
+    await user.type(screen.getByLabelText(/^Password/), 'second-password');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(sentPasswords).toEqual(['first-password', 'second-password']));
+
+    await user.click(await screen.findByRole('button', { name: 'Disconnect' }));
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Disconnect' }),
+    );
+    await waitFor(() => expect(portalAccounts).toEqual([]));
+  });
+
+  it('keeps a sealed tracking link when the submission is edited', async () => {
+    const { account } = stubAccountServer();
+    const tracked = trackSubmission({
+      publisherId: 'elsevier',
+      trackingUrl:
+        'https://track.authorhub.elsevier.com/?uuid=00000000-0000-4000-8000-0000005ec4e7',
+    });
+    // What the server shows: the link redacted to its site.
+    await account.submissions.putTracked({
+      ...tracked,
+      submission: { ...tracked.submission, trackingUrl: 'https://track.authorhub.elsevier.com/' },
+    });
+    const { user } = renderApp(`/submissions/${tracked.submission.id}/edit`);
+
+    expect(await screen.findByText(/is saved, sealed/)).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: /Tracking link/ })).toHaveValue('');
+    await user.type(screen.getByRole('textbox', { name: /^Journal/ }), 'Edited journal');
+    await user.click(screen.getByRole('button', { name: /Save/ }));
+
+    await waitFor(async () =>
+      expect((await account.submissions.get(tracked.submission.id))?.journalName).toBe(
+        'Edited journal',
+      ),
+    );
+    expect((await account.submissions.get(tracked.submission.id))?.trackingUrl).toBe(
+      'https://track.authorhub.elsevier.com/',
+    );
   });
 });

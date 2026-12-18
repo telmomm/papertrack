@@ -101,6 +101,9 @@ interface ParsedUrl {
   hostname: string;
   username: string;
   password: string;
+  pathname: string;
+  search: string;
+  hash: string;
   searchParams: { get(name: string): string | null };
 }
 
@@ -144,4 +147,31 @@ export function detectPublisherFromTrackingUrl(url: string): Publisher | undefin
  */
 export function linkHost(url: string): string | null {
   return parseHttpsUrl(url)?.hostname ?? null;
+}
+
+/*
+ * On the PaperTrack server tracking links are sealed (only the worker can
+ * read them). The api shows a link redacted to the address of its site,
+ * `https://<host>/`; storing a submission with its redacted link back keeps
+ * the sealed one. A real tracking link always carries more than its host.
+ */
+
+/** The link reduced to its site, e.g. `https://track.authorhub.elsevier.com/`. */
+export function redactTrackingUrl(url: string): string | null {
+  const parsed = parseHttpsUrl(url);
+  return parsed ? `https://${parsed.hostname.toLowerCase()}/` : null;
+}
+
+/** Whether `url` is a redacted tracking link (see {@link redactTrackingUrl}). */
+export function isRedactedTrackingUrl(url: string | null | undefined): boolean {
+  if (!url) return false;
+  const parsed = parseHttpsUrl(url);
+  return (
+    parsed !== null &&
+    (parsed.pathname === '/' || parsed.pathname === '') &&
+    parsed.search === '' &&
+    parsed.hash === '' &&
+    parsed.username === '' &&
+    parsed.password === ''
+  );
 }

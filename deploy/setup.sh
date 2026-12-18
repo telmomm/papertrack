@@ -219,6 +219,11 @@ printf '%s\n' \
 unset POSTGRES_PASSWORD TUNNEL_TOKEN ORCID_CLIENT_SECRET REMOTE_ENV
 
 # ---------------------------------------------------------------------------
+step "Vault key: ~/$REMOTE_DIR/deploy/secrets"
+# Made on the server and never copied off it by this script (ADR 0002).
+remote "'$REMOTE_DIR/deploy/vault-key.sh' init"
+
+# ---------------------------------------------------------------------------
 step "Building and starting the containers (the first build takes a few minutes)"
 remote "cd '$REMOTE_DIR/deploy' && \
   APP_VERSION=\$(git rev-parse --short HEAD) docker compose --profile tunnel up -d --build --remove-orphans && \

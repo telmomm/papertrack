@@ -5,7 +5,12 @@ import {
   connectDatabase,
   type DatabaseHandle,
 } from '@papertrack/db';
-import { createTestDatabase, testServerUrl, type TestDatabase } from '@papertrack/db/testing';
+import {
+  createTestDatabase,
+  testSealer,
+  testServerUrl,
+  type TestDatabase,
+} from '@papertrack/db/testing';
 import { createManuscript, type DomainContext, trackSubmission } from '@papertrack/domain';
 import { describeStoreContract } from '@papertrack/domain/store-contract';
 import { createTestContext } from '@papertrack/domain/testing';
@@ -13,7 +18,7 @@ import { createRemoteStore } from '@papertrack/storage-remote';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../app.ts';
 import { hashToken, newToken } from '../auth/tokens.ts';
-import { fakeOrcid, fakeTracking, PUBLIC_URL, testApp } from '../test/fakes.ts';
+import { fakeOrcid, fakePortals, fakeTracking, PUBLIC_URL, testApp } from '../test/fakes.ts';
 
 describe('data routes', () => {
   it('require a session', async () => {
@@ -56,8 +61,9 @@ describe.skipIf(!testServerUrl)('remote store through the API', () => {
     const app = createApp({
       version: 'test',
       pingDatabase: async () => true,
-      storeFor: (userId) => createPgStore(handle.db, userId, ctx),
+      storeFor: (userId) => createPgStore(handle.db, userId, { vault: testSealer, ctx }),
       tracking: { ...fake.tracking, getCheck: (u, s) => checks.get(u, s) },
+      portals: fakePortals().portals,
       auth: { store: auth, orcid: fakeOrcid().client, publicUrl: PUBLIC_URL, sessionDays: 30 },
     });
     users += 1;
@@ -111,6 +117,21 @@ describe.skipIf(!testServerUrl)('remote store through the API', () => {
 
   describe('automatic checks', () => {
     const LINK = 'https://track.authorhub.elsevier.com/?uuid=00000000-0000-4000-8000-0000005ec4e7';
+
+    it('shows tracking links only redacted: the api cannot read them', async () => {
+      const user = await signedIn(createTestContext());
+      const tracked = trackSubmission({ publisherId: 'elsevier', trackingUrl: LINK });
+      await user.store.submissions.putTracked(tracked);
+      const seen = await user.store.submissions.get(tracked.submission.id);
+      expect(seen?.trackingUrl).toBe('https://track.authorhub.elsevier.com/');
+      const exported = await (await user.request('/api/v1/data/export')).text();
+      expect(exported).not.toContain('0000005ec4e7');
+      // Saving it back (e.g. after editing the journal) keeps the link working.
+      if (!seen) throw new Error('missing');
+      await user.store.submissions.put({ ...seen, journalName: 'Edited' });
+      const state = await user.request(`/api/v1/data/submissions/${seen.id}/check`);
+      expect(await state.json()).toMatchObject({ supported: true });
+    });
 
     it('reports the state and queues "check now" at most every 10 minutes', async () => {
       const user = await signedIn(createTestContext());
