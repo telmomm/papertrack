@@ -1,0 +1,18 @@
+// Cloudflare Worker that serves the PaperTrack web app (static assets only).
+// Deployed by Cloudflare Workers Builds on every push to main (Git integration).
+// See docs/deployment/README.md.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "papertrack",
+  "compatibility_date": "2026-12-01",
+  "build": {
+    "command": "pnpm --filter @papertrack/web build",
+  },
+  "assets": {
+    "directory": "./apps/web/dist",
+    "not_found_handling": "single-page-application",
+  },
+  "observability": {
+    "enabled": true,
+  },
+}

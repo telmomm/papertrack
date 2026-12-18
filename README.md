@@ -33,7 +33,7 @@ times. When a publisher's portal allows it, status updates can be fetched automa
 | Local storage | IndexedDB (Dexie)                         |
 | API           | Cloudflare Workers                        |
 | Cloud data    | Cloudflare D1 (SQLite) — Phase 2          |
-| Hosting       | Cloudflare Pages                          |
+| Hosting       | Cloudflare Workers (static assets)        |
 | Tooling       | pnpm workspaces, ESLint, Prettier, Vitest |
 
 More detail in [docs/architecture](docs/architecture/README.md).
@@ -42,7 +42,7 @@ More detail in [docs/architecture](docs/architecture/README.md).
 
 ```text
 apps/
-  web/            React single-page application (Cloudflare Pages)
+  web/            React single-page application (served by a Cloudflare Worker)
 packages/
   domain/         Domain model and shared vocabulary
 docs/             Architecture, roadmap, development and deployment docs

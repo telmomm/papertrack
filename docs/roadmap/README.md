@@ -17,9 +17,9 @@ least one real connector whose feasibility has been demonstrated.
 - [x] Configure TypeScript, ESLint, Prettier and Vitest.
 - [x] Create the initial package structure (`apps/web`, `packages/domain`).
 - [x] Add README, LICENSE, CONTRIBUTING, SECURITY and CODE_OF_CONDUCT.
-- [x] Configure GitHub Actions (CI + Pages deployment).
-- [ ] Create the public `papertrack` repository.
-- [ ] Configure Cloudflare Pages.
+- [x] Configure GitHub Actions (CI: format, lint, typecheck, tests, build, audit, secret scan).
+- [x] Create the public `papertrack` repository.
+- [ ] Configure Cloudflare hosting (Worker with static assets + Workers Builds; replaces Pages).
 - [ ] Publish a first screen of the application.
 
 Acceptance criteria: `pnpm install` works from a clean clone · CI passes · the app deploys
@@ -80,7 +80,7 @@ issue and contribution templates.
 
 - [ ] The public repository can be cloned and built by following the README.
 - [ ] CI runs lint, typecheck, tests and builds.
-- [ ] Cloudflare Pages publishes the application.
+- [ ] Cloudflare (Workers static assets) publishes the application.
 - [ ] The Cloudflare Worker is deployed and its API is documented.
 - [ ] Users can create and manage manuscripts locally.
 - [ ] Users can attach several submissions to a manuscript.

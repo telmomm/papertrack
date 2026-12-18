@@ -2,7 +2,7 @@
 
 ```mermaid
 flowchart TB
-    U[User] --> P[Cloudflare Pages]
+    U[User] --> P[Cloudflare Workers static assets]
     P --> FE[React + TypeScript]
     FE --> IDB[(IndexedDB / Dexie)]
     FE -->|HTTPS| W[Cloudflare Worker API]

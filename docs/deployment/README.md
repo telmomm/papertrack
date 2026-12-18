@@ -1,60 +1,64 @@
-ç# Deployment
+# Deployment
 
 PaperTrack is designed to run entirely within Cloudflare's free plans. Quotas and terms can
 change: check the official limits before configuring production and periodically afterwards.
 
-- Pages limits: https://developers.cloudflare.com/pages/platform/limits/
 - Workers limits: https://developers.cloudflare.com/workers/platform/limits/
+- Static assets: https://developers.cloudflare.com/workers/static-assets/
 - D1 limits: https://developers.cloudflare.com/d1/platform/limits/
 
-## Web app — Cloudflare Pages
+## Web app — Cloudflare Workers static assets
 
-The web app is a static SPA built from `apps/web` into `apps/web/dist` and deployed with
-[Wrangler](https://developers.cloudflare.com/workers/wrangler/) from GitHub Actions
-(`.github/workflows/deploy-pages.yml`) on every push to `main` that passes CI.
+The web app is a static SPA built from `apps/web` into `apps/web/dist` and served by a Cloudflare
+Worker named `papertrack` that only contains
+[static assets](https://developers.cloudflare.com/workers/static-assets/) — no server code. This
+is Cloudflare's recommended successor to Pages for static sites and keeps the frontend and the
+future API on the same platform.
 
-Client-side routing works without extra configuration: when a Pages project has no `404.html`,
-Cloudflare serves `index.html` for unknown paths (SPA fallback).
+Configuration lives in [`wrangler.jsonc`](../../wrangler.jsonc) at the repository root:
 
-### One-time setup
+- `build.command` builds the web app before every deploy.
+- `assets.directory` points at `apps/web/dist`.
+- `assets.not_found_handling: "single-page-application"` serves `index.html` for unknown paths,
+  so client-side routes work on reload.
 
-1. **Create the Pages project** (Direct Upload type) in the Cloudflare dashboard
-   (_Workers & Pages → Create → Pages → Upload assets_) named `papertrack`, or with Wrangler:
+### Continuous deployment (Workers Builds)
 
-   ```sh
-   pnpm dlx wrangler pages project create papertrack --production-branch main
-   ```
+The Worker is connected to this GitHub repository through Cloudflare's Git integration
+(_Workers & Pages → papertrack → Settings → Builds_). Every push to `main` triggers a build and
+deploy on Cloudflare; pushes to other branches create preview versions. Build status is reported
+on each commit as the **Workers Builds: papertrack** check.
 
-2. **Create an API token** in _My Profile → API Tokens → Create Token_ using the
-   _Edit Cloudflare Workers_ template, or a custom token with only the
-   **Account · Cloudflare Pages · Edit** permission. Scope it to your account.
+Expected build settings:
 
-3. **Add repository secrets** in GitHub (_Settings → Secrets and variables → Actions_):
+| Setting         | Value                                               |
+| --------------- | --------------------------------------------------- |
+| Build command   | _(empty — `wrangler.jsonc` runs the build)_         |
+| Deploy command  | `npx wrangler deploy`                               |
+| Root directory  | `/`                                                 |
+| Node.js version | from `.nvmrc` (or build variable `NODE_VERSION=24`) |
 
-   | Secret                  | Value                                                   |
-   | ----------------------- | ------------------------------------------------------- |
-   | `CLOUDFLARE_API_TOKEN`  | The token from step 2                                   |
-   | `CLOUDFLARE_ACCOUNT_ID` | Your account ID (dashboard sidebar / `wrangler whoami`) |
+Cloudflare installs dependencies with pnpm automatically (detected from `pnpm-lock.yaml` and the
+`packageManager` field), so the Wrangler version pinned in the lockfile is the one that deploys.
 
-   Until both secrets exist, the deploy job is skipped and CI still passes.
-
-The site is then available at `https://papertrack.pages.dev` (or the subdomain Cloudflare
-assigned). No custom domain is required.
+CI on GitHub Actions only verifies the code; it does not deploy.
 
 ### Manual deploy
 
+Requires Node.js 24 and a Cloudflare login (`pnpm exec wrangler login`):
+
 ```sh
-pnpm --filter @papertrack/web build
-pnpm --filter @papertrack/web exec wrangler pages deploy dist --project-name papertrack --branch main
+pnpm deploy:web          # build + wrangler deploy
+pnpm deploy:web --dry-run  # build and validate without uploading
 ```
 
 ## Worker API
 
-Added in Milestone 4.
+Added in Milestone 4 as a separate Worker.
 
 ## Rules
 
-- Secrets live in GitHub Actions secrets or Cloudflare Worker secrets — never in Git and never in
-  `VITE_*` variables.
+- Secrets live in Cloudflare (Worker secrets / build variables) or GitHub Actions secrets — never
+  in Git and never in `VITE_*` variables.
 - Paid services are never enabled automatically.
 - Destructive database migrations are never run automatically.
