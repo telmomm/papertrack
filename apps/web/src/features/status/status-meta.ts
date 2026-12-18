@@ -10,6 +10,7 @@ export const STATUS_META: Record<NormalizedEventType, { label: string; tone: Sta
   technical_check_failed: { label: 'Technical check failed', tone: 'attention' },
   editor_assigned: { label: 'Editor assigned', tone: 'progress' },
   reviewers_invited: { label: 'Reviewers invited', tone: 'progress' },
+  under_review: { label: 'Under review', tone: 'progress' },
   reviewer_invitation_accepted: { label: 'Reviewer accepted invitation', tone: 'progress' },
   reviewer_invitation_declined: { label: 'Reviewer declined invitation', tone: 'progress' },
   review_report_received: { label: 'Review report received', tone: 'progress' },
@@ -43,6 +44,7 @@ export const STATUS_GROUPS: readonly { label: string; types: readonly Normalized
     types: [
       'editor_assigned',
       'reviewers_invited',
+      'under_review',
       'reviewer_invitation_accepted',
       'reviewer_invitation_declined',
       'review_report_received',

@@ -71,6 +71,15 @@ export interface ImportSummary {
   snapshots: number;
 }
 
+/** What a tracking observation changes, applied as one unit. */
+export interface ObservationRecord {
+  submission: Submission | null;
+  manuscript: Manuscript | null;
+  /** Appended idempotently. */
+  events: EditorialEvent[];
+  snapshot: TrackingSnapshot;
+}
+
 /** Everything the app needs from a data store. */
 export interface PaperTrackStore {
   readonly manuscripts: ManuscriptRepository;
@@ -78,6 +87,12 @@ export interface PaperTrackStore {
   readonly events: EditorialEventRepository;
   readonly snapshots: TrackingSnapshotRepository;
 
+  /**
+   * Store a tracking observation atomically: updated submission/manuscript,
+   * new events (duplicates skipped) and the snapshot. Returns how many events
+   * were new.
+   */
+  recordObservation(observation: ObservationRecord): Promise<{ insertedEvents: number }>;
   /** Snapshot of all data in the documented export format. */
   exportData(): Promise<PaperTrackExport>;
   /**

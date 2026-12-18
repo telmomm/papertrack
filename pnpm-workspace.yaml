@@ -1,6 +1,7 @@
 packages:
   - apps/*
   - packages/*
+  - connectors/*
 
 # pnpm 10 blocks dependency lifecycle scripts by default.
 # Only allow the ones the toolchain actually needs.

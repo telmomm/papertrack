@@ -31,17 +31,31 @@ describe('publisher catalogue', () => {
     expect(isTrackingUrlFor(elsevier, 'https://track.authorhub.elsevier.com/')).toBe(false);
     expect(isTrackingUrlFor(elsevier, 'https://track.authorhub.elsevier.com/?uuid=')).toBe(false);
     expect(isTrackingUrlFor(elsevier, 'https://www.elsevier.com/?uuid=abc')).toBe(false);
+    expect(isTrackingUrlFor(elsevier, 'https://track.authorhub.elsevier.com/?uuid=../../x')).toBe(
+      false,
+    );
   });
 
   it('rejects other hosts, look-alike hosts, plain http and embedded credentials', () => {
     expect(isTrackingUrlFor(elsevier, 'https://example.org/track')).toBe(false);
     expect(
-      isTrackingUrlFor(elsevier, 'https://track.authorhub.elsevier.com.attacker.example/?uuid=a'),
+      isTrackingUrlFor(
+        elsevier,
+        'https://track.authorhub.elsevier.com.attacker.example/?uuid=00000000-0000-4000-8000-000000000000',
+      ),
     ).toBe(false);
     expect(isTrackingUrlFor(elsevier, 'https://notelsevier.com/track')).toBe(false);
-    expect(isTrackingUrlFor(elsevier, 'http://track.authorhub.elsevier.com/?uuid=a')).toBe(false);
     expect(
-      isTrackingUrlFor(elsevier, 'https://user:pass@track.authorhub.elsevier.com/?uuid=a'),
+      isTrackingUrlFor(
+        elsevier,
+        'http://track.authorhub.elsevier.com/?uuid=00000000-0000-4000-8000-000000000000',
+      ),
+    ).toBe(false);
+    expect(
+      isTrackingUrlFor(
+        elsevier,
+        'https://user:pass@track.authorhub.elsevier.com/?uuid=00000000-0000-4000-8000-000000000000',
+      ),
     ).toBe(false);
     expect(isTrackingUrlFor(elsevier, 'not a url')).toBe(false);
   });

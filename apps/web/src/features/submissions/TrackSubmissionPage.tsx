@@ -14,6 +14,7 @@ import { Card, Loading, PageHeader } from '../../components/Layout.tsx';
 import { useManuscripts } from '../../data/hooks.ts';
 import { requestPersistentStorage, store } from '../../data/store.ts';
 import { manuscriptLabel } from '../../data/summaries.ts';
+import { connectorFor, refreshSubmission } from '../../data/tracking.ts';
 import { todayIsoDate } from '../../lib/dates.ts';
 
 const METHOD_LABEL: Record<Publisher['trackingMethod'], string> = {
@@ -84,6 +85,10 @@ function TrackSubmissionForm({
       );
       await store.submissions.putTracked(tracked);
       void requestPersistentStorage();
+      if (connectorFor(tracked.submission)) {
+        // First check right away; if it fails, the submission page shows why and offers a retry.
+        await refreshSubmission(tracked.submission.id).catch(() => undefined);
+      }
       if (!usesLink && recordReceivedEvent) {
         await store.events.append(
           createManualEvent({
@@ -253,7 +258,9 @@ function TrackSubmissionForm({
         {formError && <FormError>{formError}</FormError>}
         <div className="flex flex-wrap gap-2">
           <Button type="submit" disabled={saving}>
-            Start tracking
+            {saving && usesLink
+              ? `Checking with ${publisher?.name ?? 'the publisher'}…`
+              : 'Start tracking'}
           </Button>
           <Button variant="secondary" onClick={() => void navigate(-1)} disabled={saving}>
             Cancel

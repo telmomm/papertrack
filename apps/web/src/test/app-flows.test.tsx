@@ -1,12 +1,40 @@
 import { createManualEvent, createManuscript, createSubmission } from '@papertrack/domain';
 import { screen, waitFor, within } from '@testing-library/react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { store } from '../data/store.ts';
 import { renderApp } from './render-app.tsx';
 
 beforeEach(async () => {
   await store.clear();
 });
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+/** Fictitious answer of Elsevier's tracker API (same shape as the real one). */
+const elsevierTracker = {
+  CorrespondingAuthor: 'Ada Example',
+  FirstAuthor: 'Ada Example',
+  JournalName: 'Journal of Example Studies',
+  ManuscriptTitle: 'An example manuscript',
+  PubdNumber: 'JEXAMPLE-D-26-00001',
+  Status: 3,
+  SubmissionDate: 1790000000,
+  LastUpdated: 1791000000,
+  LatestRevisionNumber: 0,
+  ReviewSummary: {
+    ReviewsCompleted: '0',
+    ReviewInvitationsAccepted: '1',
+    ReviewInvitationsSent: '2+',
+  },
+};
+
+function stubFetch(status: number, body: unknown = elsevierTracker) {
+  const fetch = vi.fn(async () => new Response(JSON.stringify(body), { status }));
+  vi.stubGlobal('fetch', fetch);
+  return fetch;
+}
 
 async function seedSubmission() {
   const manuscript = createManuscript({ title: 'Seeded manuscript', shortTitle: 'Seeded' });
@@ -39,14 +67,15 @@ describe('first run', () => {
 });
 
 describe('managing manuscripts and submissions', () => {
-  it('tracks an Elsevier submission from its tracking link, creating the manuscript implicitly', async () => {
+  it('tracks an Elsevier submission from its link and fills everything from Elsevier', async () => {
+    const fetch = stubFetch(200);
     const { user, router } = renderApp('/track');
 
     await user.click(await screen.findByRole('button', { name: 'Start tracking' }));
     expect(await screen.findByText('Choose a publisher.')).toBeInTheDocument();
 
     await user.click(screen.getByRole('radio', { name: /Elsevier/ }));
-    // Only the link is asked for: journal, title and status will come from it.
+    // Only the link is asked for: journal, title and status come from it.
     expect(screen.getAllByRole('textbox')).toHaveLength(1);
     await user.click(screen.getByRole('button', { name: 'Start tracking' }));
     expect(await screen.findByText('Paste your Elsevier tracking link.')).toBeInTheDocument();
@@ -55,23 +84,49 @@ describe('managing manuscripts and submissions', () => {
     await user.type(link, 'https://example.com/track');
     await user.click(screen.getByRole('button', { name: 'Start tracking' }));
     expect(await screen.findByText('This is not an Elsevier tracking link.')).toBeInTheDocument();
+    expect(fetch).not.toHaveBeenCalled();
 
     await user.clear(link);
     await user.type(
       link,
-      'https://track.authorhub.elsevier.com/?uuid=00000000-0000-4000-8000-00000secret',
+      'https://track.authorhub.elsevier.com/?uuid=00000000-0000-4000-8000-0000005ec4e7',
     );
     await user.click(screen.getByRole('button', { name: 'Start tracking' }));
 
-    await screen.findByRole('heading', { name: 'Elsevier journal' });
+    await screen.findByRole('heading', { level: 1, name: 'Journal of Example Studies' });
     expect(router.state.location.pathname).toMatch(/^\/submissions\/[\w-]+$/);
-    // Only the host of the tracking link is shown, never the token.
-    expect(screen.getByText('track.authorhub.elsevier.com')).toBeInTheDocument();
-    expect(screen.queryByText(/00000secret/)).not.toBeInTheDocument();
+    expect(fetch).toHaveBeenCalledTimes(1);
 
-    const [manuscript] = await store.manuscripts.list();
-    expect(manuscript?.title).toBeNull();
-    expect(screen.getByRole('link', { name: 'Untitled manuscript' })).toBeInTheDocument();
+    const timeline = screen.getByRole('list', { name: 'Editorial timeline' });
+    expect(within(timeline).getByText('Submission received')).toBeInTheDocument();
+    expect(within(timeline).getByText('Under review')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'An example manuscript' })).toBeInTheDocument();
+    expect(screen.getByText('JEXAMPLE-D-26-00001')).toBeInTheDocument();
+    const activity = await screen.findByLabelText('Reviewer activity');
+    expect(within(activity).getByText('2+')).toBeInTheDocument();
+
+    // Only the host of the tracking link is shown, never the token; author names are not kept.
+    expect(screen.getAllByText(/track\.authorhub\.elsevier\.com/).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/5ec4e7/)).not.toBeInTheDocument();
+    expect(JSON.stringify(await store.exportData())).not.toContain('Ada Example');
+  });
+
+  it('shows why a check failed and lets the user retry', async () => {
+    stubFetch(404);
+    const { user } = renderApp('/track');
+    await user.click(await screen.findByRole('radio', { name: /Elsevier/ }));
+    await user.type(
+      screen.getByRole('textbox', { name: /Tracking link/ }),
+      'https://track.authorhub.elsevier.com/?uuid=00000000-0000-4000-8000-000000000404',
+    );
+    await user.click(screen.getByRole('button', { name: 'Start tracking' }));
+
+    expect(await screen.findByText(/does not recognize this tracking link/)).toBeInTheDocument();
+    stubFetch(200);
+    await user.click(screen.getByRole('button', { name: 'Check now' }));
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Journal of Example Studies' }),
+    ).toBeInTheDocument();
   });
 
   it('tracks a portal-based submission with optional details', async () => {

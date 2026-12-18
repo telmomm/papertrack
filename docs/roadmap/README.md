@@ -54,18 +54,26 @@ full editing UI arrives in Milestone 3.
 Acceptance criteria: users can manage the basic lifecycle of their submissions · unknown statuses
 are never turned into invented ones · manual and automatic events are distinguishable.
 
-### Milestone 4 — Worker and connector engine ⏳
+### Milestone 4 — Worker and connector engine 🚧
 
-Worker created with Wrangler; `/api/v1` API; Zod validation; common connector contract; connector
+Done: common connector contract and typed errors (`packages/connector-core`), applying
+observations (fill empty fields, status events on change, snapshots), browser runtime for
+endpoints that allow cross-origin calls. Still to do, needed when a connector cannot run in the
+browser and for Phase 2 scheduled tracking: Worker created with Wrangler; `/api/v1` API; Zod validation; common connector contract; connector
 registry; status normalizer; limits, timeouts and destination validation; Worker deployment.
 
 Acceptance criteria: Worker deployed at a public URL · health endpoint available · contracts
 shared between frontend and backend · a test connector works with fixtures · the endpoint cannot
 be used as an open HTTP proxy.
 
-### Milestone 5 — Real-world Elsevier test ⏳
+### Milestone 5 — Real-world Elsevier test ✅
 
-Analyze an authorized tracking URL; identify the information visible to the author; determine
+Done: see [Elsevier connector](../connectors/elsevier-track-url.md). The tracking page reads a
+public JSON endpoint that allows cross-origin calls, so the connector runs in the browser. Status,
+journal, title, manuscript number, submission date and reviewer activity are retrieved; decisions
+and production are not exposed by Elsevier's tracker.
+
+Original plan: analyze an authorized tracking URL; identify the information visible to the author; determine
 whether it is reachable from Workers; document fields and limitations; implement the connector if
 feasible; anonymized fixtures; regression tests.
 

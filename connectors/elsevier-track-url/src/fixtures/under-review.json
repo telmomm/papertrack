@@ -1,0 +1,19 @@
+{
+  "Uuid": "00000000-0000-4000-8000-000000000000",
+  "CorrespondingAuthor": "Ada Example",
+  "DocumentId": 12345,
+  "FirstAuthor": "Ada Example",
+  "JournalAcronym": "JEXAMPLE",
+  "JournalName": "Journal of Example Studies",
+  "LastUpdated": 1791000000,
+  "LatestRevisionNumber": 0,
+  "ManuscriptTitle": "An example manuscript about fictitious results",
+  "PubdNumber": "JEXAMPLE-D-26-00001",
+  "Status": 3,
+  "SubmissionDate": 1790000000,
+  "ReviewSummary": {
+    "ReviewsCompleted": "0",
+    "ReviewInvitationsAccepted": "1",
+    "ReviewInvitationsSent": "2+"
+  }
+}

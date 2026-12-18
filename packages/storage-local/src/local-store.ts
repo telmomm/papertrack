@@ -190,6 +190,39 @@ export function createLocalStore(options: LocalStoreOptions = {}): LocalStore {
         }),
     },
 
+    recordObservation: ({ submission, manuscript, events, snapshot }) =>
+      db.transaction('rw', allTables, async () => {
+        if (manuscript) {
+          await db.manuscripts.put(parseWith(ManuscriptSchema, manuscript, 'Invalid manuscript'));
+        }
+        if (submission) {
+          await db.submissions.put(parseWith(SubmissionSchema, submission, 'Invalid submission'));
+        }
+        const validSnapshot = parseWith(
+          TrackingSnapshotSchema,
+          snapshot,
+          'Invalid tracking snapshot',
+        );
+        await requireSubmission(validSnapshot.submissionId);
+        let insertedEvents = 0;
+        for (const event of events) {
+          const valid = parseWith(EditorialEventSchema, event, 'Invalid editorial event');
+          if (valid.submissionId !== validSnapshot.submissionId) {
+            throw new DomainError('An observation can only change one submission');
+          }
+          const existing = await db.events
+            .where('idempotencyKey')
+            .equals(valid.idempotencyKey)
+            .count();
+          if (existing === 0) {
+            await db.events.add(valid);
+            insertedEvents += 1;
+          }
+        }
+        await db.snapshots.add(validSnapshot);
+        return { insertedEvents };
+      }),
+
     exportData: async (): Promise<PaperTrackExport> => createExport(await readAll(), ctx),
 
     importData: async (data: PaperTrackData): Promise<ImportSummary> => {

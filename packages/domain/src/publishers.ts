@@ -26,11 +26,13 @@ export interface Publisher {
   trackingMethod: TrackingMethod;
   /** Hosts accepted for tracking links (exact host names). */
   trackingUrlHosts: readonly string[];
-  /** Query parameter a tracking link must carry (e.g. Elsevier's `uuid`). */
-  trackingUrlParam?: string;
+  /** Query parameter a tracking link must carry (e.g. Elsevier's `uuid`), and its format. */
+  trackingUrlParam?: { name: string; pattern: RegExp };
   /** Short explanation shown to the user. */
   guidance: string;
 }
+
+export const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export const PUBLISHERS: readonly Publisher[] = [
   {
@@ -39,7 +41,7 @@ export const PUBLISHERS: readonly Publisher[] = [
     trackingMethod: 'tracking_url',
     // Links look like https://track.authorhub.elsevier.com/?uuid=<uuid>
     trackingUrlHosts: ['track.authorhub.elsevier.com'],
-    trackingUrlParam: 'uuid',
+    trackingUrlParam: { name: 'uuid', pattern: UUID_PATTERN },
     guidance:
       'After you submit, Elsevier emails you a personal “Track your submission” link (track.authorhub.elsevier.com). Paste it here: journal, title and status are read from it.',
   },
@@ -125,7 +127,9 @@ export function isTrackingUrlFor(publisher: Publisher, url: string): boolean {
     parsed.password === '' &&
     publisher.trackingUrlHosts.includes(parsed.hostname.toLowerCase()) &&
     (publisher.trackingUrlParam === undefined ||
-      (parsed.searchParams.get(publisher.trackingUrlParam) ?? '').trim() !== '')
+      publisher.trackingUrlParam.pattern.test(
+        parsed.searchParams.get(publisher.trackingUrlParam.name) ?? '',
+      ))
   );
 }
 

@@ -15,6 +15,7 @@ export const NORMALIZED_EVENT_TYPES = [
   'technical_check_failed',
   'editor_assigned',
   'reviewers_invited',
+  'under_review',
   'reviewer_invitation_accepted',
   'reviewer_invitation_declined',
   'review_report_received',

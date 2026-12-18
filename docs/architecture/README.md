@@ -15,10 +15,16 @@ flowchart TB
 
 ## Connector runtimes
 
-| Runtime | For                                                | Source type                             |
-| ------- | -------------------------------------------------- | --------------------------------------- |
-| Worker  | Official APIs and tracking URLs that need no login | `official_api`, `official_tracking_url` |
-| Capture | Portals that require the author to sign in         | `official_portal_capture`               |
+| Runtime | For                                                                      | Source type                             |
+| ------- | ------------------------------------------------------------------------ | --------------------------------------- |
+| Browser | Official endpoints that allow cross-origin calls (e.g. Elsevier tracker) | `official_api`, `official_tracking_url` |
+| Worker  | Endpoints a browser cannot call; scheduled tracking (Phase 2)            | `official_api`, `official_tracking_url` |
+| Capture | Portals that require the author to sign in                               | `official_portal_capture`               |
+
+Browser connectors are preferred: the request goes from the user's browser straight to the
+publisher, so tracking links never reach PaperTrack servers. Connectors implement the contract in
+[`packages/connector-core`](../../packages/connector-core) and live in [`connectors/`](../../connectors).
+Documented connectors: [Elsevier Track your submission](../connectors/elsevier-track-url.md).
 
 PaperTrack is a web app only, with no browser extension. A browser does not let one site read
 another site's pages with the user's session, so for sign-in portals the author sends what they

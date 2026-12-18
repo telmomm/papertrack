@@ -100,7 +100,7 @@ key/values — never full HTML, never tokens).
 ## Normalized event types
 
 `submission_received`, `technical_check_started`, `technical_check_completed`,
-`technical_check_failed`, `editor_assigned`, `reviewers_invited`, `reviewer_invitation_accepted`,
+`technical_check_failed`, `editor_assigned`, `reviewers_invited`, `under_review`, `reviewer_invitation_accepted`,
 `reviewer_invitation_declined`, `review_report_received`, `review_round_completed`,
 `decision_pending`, `minor_revision_requested`, `major_revision_requested`, `revision_submitted`,
 `accepted`, `rejected`, `withdrawn`, `production_started`, `proof_received`, `published_online`,

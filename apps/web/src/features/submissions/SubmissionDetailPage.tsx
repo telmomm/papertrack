@@ -1,4 +1,4 @@
-import { type EditorialEvent, getPublisher, linkHost } from '@papertrack/domain';
+import { type EditorialEvent, linkHost } from '@papertrack/domain';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useConfirm } from '../../app/confirm-context.ts';
@@ -12,6 +12,7 @@ import { daysSince, formatDate, formatDays } from '../../lib/dates.ts';
 import { StatusBadge } from '../status/StatusBadge.tsx';
 import { ManualEventForm } from '../timeline/ManualEventForm.tsx';
 import { Timeline } from '../timeline/Timeline.tsx';
+import { AutomaticTracking } from './AutomaticTracking.tsx';
 import { platformName, publisherName } from './catalog.ts';
 
 export function SubmissionDetailPage() {
@@ -60,7 +61,6 @@ export function SubmissionDetailPage() {
     ['Platform', platformName(submission.platformId)],
     ['Tracking link', submission.trackingUrl ? linkHost(submission.trackingUrl) : null],
   ];
-  const publisher = getPublisher(submission.publisherId);
 
   return (
     <div className="space-y-10">
@@ -142,18 +142,7 @@ export function SubmissionDetailPage() {
               ))}
             </dl>
           </Card>
-          <Card className="p-5">
-            <h2 className="text-sm font-bold">Automatic tracking</h2>
-            <p className="mt-2 text-sm text-brand-slate">
-              {publisher?.trackingMethod === 'tracking_url'
-                ? submission.trackingUrl
-                  ? 'Tracking link saved. Automatic status reading from it is in development; until then, record events manually.'
-                  : 'Add your tracking link (Edit) so PaperTrack can read the status once the connector is ready.'
-                : publisher?.trackingMethod === 'portal_capture'
-                  ? 'Coming soon: send your portal page to PaperTrack with a bookmark or by pasting it. Until then, record events manually.'
-                  : 'No automatic tracking for this publisher yet. Record events manually.'}
-            </p>
-          </Card>
+          <AutomaticTracking submission={submission} />
         </aside>
       </div>
     </div>

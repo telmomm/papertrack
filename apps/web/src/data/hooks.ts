@@ -1,4 +1,4 @@
-import type { EditorialEvent, Manuscript, Submission } from '@papertrack/domain';
+import type { EditorialEvent, Manuscript, Submission, TrackingSnapshot } from '@papertrack/domain';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { store } from './store.ts';
 import { type SubmissionSummary, summarizeSubmission, summarizeSubmissions } from './summaries.ts';
@@ -70,4 +70,12 @@ export function useSubmission(id: string): Submission | null | undefined {
 
 export function useManuscripts(): Manuscript[] | undefined {
   return useLiveQuery(() => store.manuscripts.list(), []);
+}
+
+/** The most recent connector observation of a submission (`null` if none). */
+export function useLatestSnapshot(submissionId: string): TrackingSnapshot | null | undefined {
+  return useLiveQuery(
+    async () => (await store.snapshots.listBySubmission(submissionId)).at(-1) ?? null,
+    [submissionId],
+  );
 }

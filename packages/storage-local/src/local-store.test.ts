@@ -257,6 +257,66 @@ describe('editorial events', () => {
   });
 });
 
+describe('tracking observations', () => {
+  function observation(submissionId: string, key: string) {
+    return {
+      submission: null,
+      manuscript: null,
+      events: [
+        createObservedEvent(
+          {
+            submissionId,
+            eventType: 'under_review',
+            rawStatus: 'Under Review',
+            occurredAt: null,
+            sourceType: 'official_tracking_url',
+            sourceReference: 'test-connector',
+            confidence: 'confirmed',
+            sourceEventId: key,
+          },
+          ctx,
+        ),
+      ],
+      snapshot: createTrackingSnapshot(
+        {
+          submissionId,
+          connectorId: 'test-connector',
+          rawStatus: 'Under Review',
+          normalizedStatus: 'under_review',
+          sourceType: 'official_tracking_url',
+          confidence: 'confirmed',
+          evidence: {},
+        },
+        ctx,
+      ),
+    };
+  }
+
+  it('are stored together, skipping events seen before', async () => {
+    const { current } = await seed();
+    expect(await store.recordObservation(observation(current.id, 'a'))).toEqual({
+      insertedEvents: 1,
+    });
+    expect(await store.recordObservation(observation(current.id, 'a'))).toEqual({
+      insertedEvents: 0,
+    });
+    expect(await store.snapshots.listBySubmission(current.id)).toHaveLength(3);
+    expect(await store.events.listBySubmission(current.id)).toHaveLength(2);
+  });
+
+  it('store nothing when any part is invalid', async () => {
+    const { current, manuscript } = await seed();
+    const broken = {
+      ...observation(current.id, 'b'),
+      manuscript: { ...manuscript, title: 'Changed' },
+      snapshot: { ...observation(current.id, 'b').snapshot, submissionId: 'missing' },
+    };
+    await expect(store.recordObservation(broken)).rejects.toBeInstanceOf(EntityNotFoundError);
+    expect((await store.manuscripts.get(manuscript.id))?.title).toBe('Seeded manuscript');
+    expect(await store.events.listBySubmission(current.id)).toHaveLength(1);
+  });
+});
+
 describe('persistence', () => {
   it('keeps data after the database is closed and reopened', async () => {
     const { manuscript } = await seed();
