@@ -133,7 +133,7 @@ describe('managing manuscripts and submissions', () => {
     const { user } = renderApp('/track');
 
     await user.click(await screen.findByRole('radio', { name: /IEEE/ }));
-    expect(screen.getByText(/Send to PaperTrack/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Send to PaperTrack/ })).toBeInTheDocument();
     expect(screen.queryByRole('textbox', { name: /Tracking link/ })).not.toBeInTheDocument();
     await user.type(
       screen.getByRole('textbox', { name: /Manuscript title/ }),

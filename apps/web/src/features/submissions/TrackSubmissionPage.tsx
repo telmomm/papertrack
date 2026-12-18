@@ -7,7 +7,8 @@ import {
   trackSubmission,
 } from '@papertrack/domain';
 import { type FormEvent, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
+import { BookmarkletInstructions } from '../import/BookmarkletLink.tsx';
 import { Button } from '../../components/Button.tsx';
 import { FormError, SelectField, TextField } from '../../components/Field.tsx';
 import { Card, Loading, PageHeader } from '../../components/Layout.tsx';
@@ -16,6 +17,11 @@ import { requestPersistentStorage, store } from '../../data/store.ts';
 import { manuscriptLabel } from '../../data/summaries.ts';
 import { connectorFor, refreshSubmission } from '../../data/tracking.ts';
 import { todayIsoDate } from '../../lib/dates.ts';
+
+const PORTAL_NAMES: Record<string, string> = {
+  ieee: 'ScholarOne (IEEE)',
+  'springer-nature': 'SNAPP or Editorial Manager (Springer Nature)',
+};
 
 const METHOD_LABEL: Record<Publisher['trackingMethod'], string> = {
   tracking_url: 'Tracking link',
@@ -183,10 +189,17 @@ function TrackSubmissionForm({
                 />
               )}
               {publisher.trackingMethod === 'portal_capture' && (
-                <p className="rounded-lg bg-brand-paper px-4 py-3 text-sm">
-                  <strong>Coming soon:</strong> a “Send to PaperTrack” bookmark and page pasting to
-                  read the status from your own session. Until then, record changes by hand.
-                </p>
+                <div className="space-y-3 rounded-lg bg-brand-paper px-4 py-3 text-sm">
+                  <BookmarkletInstructions portal={PORTAL_NAMES[publisher.id] ?? 'the portal'} />
+                  <p>
+                    Or{' '}
+                    <Link to="/import" className="font-semibold underline">
+                      paste the page
+                    </Link>
+                    . Reading {PORTAL_NAMES[publisher.id] ?? 'this portal'} is still in development;
+                    meanwhile you can add the submission below and record changes by hand.
+                  </p>
+                </div>
               )}
             </div>
           )}

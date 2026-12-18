@@ -82,11 +82,17 @@ Acceptance criteria: at least one real status is retrieved reproducibly (if the 
 exists · evidence and observation date are recorded · inaccessible data is documented · if not
 feasible, the limitation is documented and the manual flow remains.
 
-### Milestone 6 — Portal capture for portals that require sign-in ⏳
+### Milestone 6 — Portal capture for portals that require sign-in 🚧
+
+Done: `packages/portal-capture` (capture format, bookmarklet, reader contract,
+`portal_format_unrecognized`), `/import` page (bookmarklet and paste), preview with confirmation,
+matching by manuscript number, storage as `official_portal_capture`. See
+[portal capture](../connectors/portal-capture.md). Pending: the ScholarOne and SNAPP readers,
+which need anonymized real pages.
 
 No extension: the author sends PaperTrack what they see. A "Send to PaperTrack" bookmarklet reads
-the visible text of the portal page and opens PaperTrack with it in the URL fragment; or the
-author pastes the page. Portal reader contract; study, with anonymized real pages, what an author
+the visible text of the portal page and hands it to PaperTrack's import page with `postMessage`;
+or the author pastes the page. Portal reader contract; study, with anonymized real pages, what an author
 sees in ScholarOne (IEEE) and SNAPP (Springer Nature) and their terms of use; implement those
 readers if feasible, with fixtures; import screen with preview and confirmation; check the
 bookmarklet against each portal's content security policy and document blocks.

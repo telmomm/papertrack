@@ -53,6 +53,9 @@ importers:
       '@papertrack/domain':
         specifier: workspace:*
         version: link:../../packages/domain
+      '@papertrack/portal-capture':
+        specifier: workspace:*
+        version: link:../../packages/portal-capture
       '@papertrack/storage-local':
         specifier: workspace:*
         version: link:../../packages/storage-local
@@ -149,6 +152,25 @@ importers:
 
   packages/domain:
     dependencies:
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+    devDependencies:
+      typescript:
+        specifier: ~6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@26.6.12)(jsdom@31.3.0)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0))
+
+  packages/portal-capture:
+    dependencies:
+      '@papertrack/connector-core':
+        specifier: workspace:*
+        version: link:../connector-core
+      '@papertrack/domain':
+        specifier: workspace:*
+        version: link:../domain
       zod:
         specifier: ^4.6.7
         version: 4.6.7

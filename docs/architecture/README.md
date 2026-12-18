@@ -29,7 +29,8 @@ Documented connectors: [Elsevier Track your submission](../connectors/elsevier-t
 PaperTrack is a web app only, with no browser extension. A browser does not let one site read
 another site's pages with the user's session, so for sign-in portals the author sends what they
 see: a "Send to PaperTrack" bookmarklet reads the visible text of the portal page and opens
-PaperTrack with it in the URL fragment (never sent to a server), or the author pastes the page.
+PaperTrack's import page, handing the text over with `postMessage` (never through a server, and
+not in the URL, which browsers keep in their history), or the author pastes the page.
 Portal readers parse the capture in the browser, show a preview, and store only the extracted
 fields after confirmation. PaperTrack never logs in, reads cookies or acts on the user's behalf.
 

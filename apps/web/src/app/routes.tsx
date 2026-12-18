@@ -7,6 +7,7 @@ import { SettingsPage } from '../features/settings/SettingsPage.tsx';
 import { SubmissionDetailPage } from '../features/submissions/SubmissionDetailPage.tsx';
 import { EditSubmissionPage } from '../features/submissions/SubmissionFormPage.tsx';
 import { TrackSubmissionPage } from '../features/submissions/TrackSubmissionPage.tsx';
+import { ImportPage } from '../features/import/ImportPage.tsx';
 import { AppLayout } from './AppLayout.tsx';
 import { NotFound, RouteError } from './RouteError.tsx';
 
@@ -18,6 +19,7 @@ export const routes: RouteObject[] = [
       { index: true, element: <DashboardPage /> },
       { path: 'manuscripts', element: <ManuscriptsPage /> },
       { path: 'track', element: <TrackSubmissionPage /> },
+      { path: 'import', element: <ImportPage /> },
       { path: 'manuscripts/:manuscriptId', element: <ManuscriptDetailPage /> },
       { path: 'manuscripts/:manuscriptId/edit', element: <EditManuscriptPage /> },
       { path: 'submissions/:submissionId', element: <SubmissionDetailPage /> },
