@@ -1,9 +1,11 @@
 import { Hono } from 'hono';
+import { createAuth, sameOriginWrites, type AuthEnv, type AuthOptions } from './auth/routes.ts';
 
 export interface AppDependencies {
   version: string;
   /** Whether the database answers. */
   pingDatabase(): Promise<boolean>;
+  auth: AuthOptions;
 }
 
 /** Error body shared by every endpoint: never internal details. */
@@ -13,7 +15,14 @@ export function errorBody(code: string, message: string) {
 
 /** The HTTP API, mounted at /api/v1. Dependencies are injected for testing. */
 export function createApp(deps: AppDependencies) {
-  const app = new Hono().basePath('/api/v1');
+  const app = new Hono<AuthEnv>().basePath('/api/v1');
+  const auth = createAuth(deps.auth);
+
+  app.use('*', async (c, next) => {
+    await next();
+    // API answers are per user: never cache them.
+    c.header('Cache-Control', 'no-store');
+  });
 
   app.get('/health', async (c) => {
     const database = (await deps.pingDatabase()) ? 'ok' : 'unavailable';
@@ -22,6 +31,10 @@ export function createApp(deps: AppDependencies) {
       database === 'ok' ? 200 : 503,
     );
   });
+
+  app.use('*', sameOriginWrites(deps.auth.publicUrl));
+  app.use('*', auth.session);
+  app.route('/', auth.routes);
 
   app.notFound((c) => c.json(errorBody('not_found', 'Not found.'), 404));
 

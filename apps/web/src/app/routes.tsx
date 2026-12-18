@@ -1,4 +1,5 @@
 import type { RouteObject } from 'react-router';
+import { AccountPage } from '../features/account/AccountPage.tsx';
 import { DashboardPage } from '../features/dashboard/DashboardPage.tsx';
 import { ManuscriptDetailPage } from '../features/manuscripts/ManuscriptDetailPage.tsx';
 import { EditManuscriptPage } from '../features/manuscripts/ManuscriptFormPage.tsx';
@@ -23,6 +24,7 @@ export const routes: RouteObject[] = [
       { path: 'submissions/:submissionId', element: <SubmissionDetailPage /> },
       { path: 'submissions/:submissionId/edit', element: <EditSubmissionPage /> },
       { path: 'settings', element: <SettingsPage /> },
+      { path: 'account', element: <AccountPage /> },
       { path: '*', element: <NotFound /> },
     ],
   },

@@ -1,6 +1,10 @@
 import type { ReactNode } from 'react';
-import { Link, NavLink, Outlet, ScrollRestoration } from 'react-router';
+import { Link, NavLink, Outlet, ScrollRestoration, useLocation } from 'react-router';
 import { ButtonLink } from '../components/Button.tsx';
+import { buttonClasses } from '../components/styles.ts';
+import { SessionProvider } from '../data/SessionProvider.tsx';
+import { signInUrl, useSession } from '../data/session.ts';
+import { OrcidIcon } from '../features/account/OrcidIcon.tsx';
 
 const navItems = [
   { to: '/', label: 'Dashboard', end: true },
@@ -43,6 +47,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <ButtonLink to="/track" size="sm" className="ml-auto">
             + Track a submission
           </ButtonLink>
+          <AccountLink />
         </div>
       </header>
 
@@ -66,11 +71,39 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
 }
 
+/** Sign-in or account shortcut; hidden when there is no PaperTrack server. */
+function AccountLink() {
+  const { state } = useSession();
+  const location = useLocation();
+  if (state.status !== 'ready') return null;
+  if (state.user) {
+    return (
+      <NavLink
+        to="/account"
+        className="inline-flex max-w-40 items-center gap-1.5 truncate text-sm font-semibold text-brand-slate hover:text-brand-navy"
+      >
+        <OrcidIcon /> <span className="truncate">{state.user.displayName ?? 'Account'}</span>
+      </NavLink>
+    );
+  }
+  if (!state.signIn.orcid) return null;
+  return (
+    <a
+      href={signInUrl(location.pathname + location.search)}
+      className={buttonClasses('ghost', 'sm')}
+    >
+      Sign in
+    </a>
+  );
+}
+
 export function AppLayout() {
   return (
-    <AppShell>
-      <Outlet />
-      <ScrollRestoration />
-    </AppShell>
+    <SessionProvider>
+      <AppShell>
+        <Outlet />
+        <ScrollRestoration />
+      </AppShell>
+    </SessionProvider>
   );
 }

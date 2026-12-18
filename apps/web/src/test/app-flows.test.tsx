@@ -30,10 +30,21 @@ const elsevierTracker = {
   },
 };
 
+/**
+ * Stubs the network: publisher calls get `body`; PaperTrack's own API is
+ * absent (browser-only mode). Returns the mock of publisher calls only.
+ */
 function stubFetch(status: number, body: unknown = elsevierTracker) {
-  const fetch = vi.fn(async () => new Response(JSON.stringify(body), { status }));
-  vi.stubGlobal('fetch', fetch);
-  return fetch;
+  const publisher = vi.fn(
+    async (_input: RequestInfo | URL) => new Response(JSON.stringify(body), { status }),
+  );
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: RequestInfo | URL) =>
+      String(input).startsWith('/api/') ? new Response(null, { status: 404 }) : publisher(input),
+    ),
+  );
+  return publisher;
 }
 
 async function seedSubmission() {

@@ -1,13 +1,37 @@
 import { serve } from '@hono/node-server';
-import { connectDatabase, pingDatabase } from '@papertrack/db';
+import { connectDatabase, createAuthStore, pingDatabase } from '@papertrack/db';
 import { createApp } from './app.ts';
+import { createOrcidClient } from './auth/orcid.ts';
 import { loadConfig } from './config.ts';
 
 const config = loadConfig();
 const database = connectDatabase(config.DATABASE_URL);
+
+const orcid =
+  config.ORCID_CLIENT_ID && config.ORCID_CLIENT_SECRET
+    ? createOrcidClient({
+        baseUrl: config.ORCID_BASE_URL,
+        clientId: config.ORCID_CLIENT_ID,
+        clientSecret: config.ORCID_CLIENT_SECRET,
+        redirectUri: new URL('/api/v1/auth/orcid/callback', config.PUBLIC_URL).toString(),
+      })
+    : null;
+if (!orcid) {
+  console.warn(
+    JSON.stringify({ level: 'warn', msg: 'ORCID_CLIENT_ID/SECRET not set: sign-in disabled' }),
+  );
+}
+
 const app = createApp({
   version: config.APP_VERSION,
   pingDatabase: () => pingDatabase(database.pool),
+  auth: {
+    store: createAuthStore(database.db),
+    orcid,
+    publicUrl: config.PUBLIC_URL,
+    sessionDays: config.SESSION_DAYS,
+    devLogin: config.AUTH_DEV_LOGIN,
+  },
 });
 
 const server = serve({ fetch: app.fetch, port: config.PORT }, (info) => {

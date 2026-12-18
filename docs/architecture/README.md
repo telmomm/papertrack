@@ -45,6 +45,27 @@ joins `web`, `api` and `cloudflared`; `egress` (Internet) is given only to `work
    matching connector and stores the observation: it fills empty fields, appends a status event
    when the status changes, and records a snapshot.
 
+## API
+
+All routes live under `/api/v1` and answer JSON with `Cache-Control: no-store`. Errors use
+`{ "error": { "code", "message" } }`. Requests other than `GET` must come from the app's own
+origin.
+
+| Route                      | Purpose                                                               |
+| -------------------------- | --------------------------------------------------------------------- |
+| `GET /health`              | Status, version and database reachability                             |
+| `GET /session`             | Signed-in user (`orcid`, `displayName`) or `null`; sign-in options    |
+| `GET /auth/orcid/start`    | Redirects to ORCID; `returnTo` (same-site path) is where to come back |
+| `GET /auth/orcid/callback` | ORCID returns here; creates the session                               |
+| `POST /auth/logout`        | Ends the session                                                      |
+| `DELETE /account`          | Deletes the user and all their data                                   |
+
+Sign-in uses ORCID's `/authenticate` scope: it proves who the user is and nothing else; the ORCID
+access token is not kept. Sessions are random 256-bit tokens in a `__Host-pt_session` cookie; the
+database stores only their SHA-256 hash. They last 30 days, are renewed when used past half their
+life, and the worker deletes expired ones. In development (`AUTH_DEV_LOGIN=true`, refused in
+production) `GET /auth/dev?orcid=…` signs in without ORCID.
+
 ## Connectors
 
 | Kind           | Example                          | Runs in                                                       | Source type               |

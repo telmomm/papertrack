@@ -26,6 +26,19 @@ open ports. Everything lives in [`deploy/`](../../deploy).
   at the registrar (the only manual step).
 - **Your computer:** `cloudflared` (`brew install cloudflared`), `ssh`, `openssl`, `curl`.
 
+## ORCID client (sign-in)
+
+Users sign in with ORCID. Register a free **Public API** client once:
+
+1. Sign in at https://orcid.org and open _Developer tools_ (https://orcid.org/developer-tools).
+2. Register the application: name `PaperTrack`, website `https://<hostname>`, and redirect URI
+   `https://<hostname>/api/v1/auth/orcid/callback`.
+3. Keep the **Client ID** (`APP-…`) and **Client secret** at hand: `deploy/setup.sh` asks for them
+   the first time and stores them only in `deploy/.env` on the server.
+
+Without a client the app runs with sign-in disabled. To test against ORCID's sandbox instead, add
+`ORCID_BASE_URL=https://sandbox.orcid.org` to `deploy/.env` and use a sandbox client.
+
 ## Deploy (and update)
 
 From the repository on your computer:
@@ -44,9 +57,10 @@ The script uses the `cloudflared` CLI, so nothing is configured by hand in the d
    elsewhere it stops without changing anything.
 4. **Server.** Over SSH: installs Docker and git if missing (asks first, needs `sudo`), clones the
    repository into `~/papertrack` or pulls the latest version.
-5. **Settings.** Writes `~/papertrack/deploy/.env` (mode 600) with `PUBLIC_URL`, the tunnel token
-   and the database password. A new password is generated only the first time; later runs keep
-   it. Secrets travel over SSH input, never as command arguments.
+5. **Settings.** Writes `~/papertrack/deploy/.env` (mode 600) with `PUBLIC_URL`, the tunnel token,
+   the database password and the ORCID client. A new password is generated only the first time,
+   and the ORCID client is asked for only while the server has none; later runs keep both.
+   Secrets travel over SSH input, never as command arguments.
 6. **Start.** `docker compose --profile tunnel up -d --build`: `migrate` applies the database
    migrations and exits, then `api` and `worker` start, and `cloudflared` connects the tunnel to
    `web`.

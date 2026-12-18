@@ -19,6 +19,9 @@ pnpm dev                                               # web, api and worker in 
 ```
 
 - Web app: http://localhost:5173 (Vite proxies `/api` to the API on port 3000).
+- Sign-in: with `AUTH_DEV_LOGIN=true` (in `.env.example`), _Account → Development sign-in_ signs
+  you in without ORCID. To try the real flow, use a client from https://sandbox.orcid.org with
+  `ORCID_BASE_URL=https://sandbox.orcid.org`.
 - API: http://localhost:3000/api/v1/health.
 - Stop the database with `docker compose -f deploy/compose.dev.yaml down` (add `-v` to delete
   its data).

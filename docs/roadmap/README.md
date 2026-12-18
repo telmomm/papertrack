@@ -42,10 +42,15 @@ practical for authors.
 Acceptance: `docker compose --profile tunnel up -d` serves the app on the domain · health is `ok`
 · no open ports · no secrets in Git or images.
 
-### S2 — Accounts with ORCID ⏳
+### S2 — Accounts with ORCID 🚧
 
-ORCID OAuth sign-in (`/authenticate` scope), users and sessions in PostgreSQL, `__Host-` session
-cookie, sign-out, account page, account deletion (cascading).
+- [x] ORCID OAuth sign-in (`/authenticate` scope; the ORCID record is never read or written).
+- [x] Users and sessions in PostgreSQL; only a hash of the session token is stored; 30-day
+      sessions renewed with use; expired sessions removed by the worker.
+- [x] `__Host-` session cookie (`HttpOnly`, `Secure`, `SameSite=Lax`) and `Origin` checks.
+- [x] Sign-out, account page, account deletion (cascading).
+- [x] `deploy/setup.sh` asks for the ORCID client once and keeps it.
+- [ ] Register the ORCID client and enable sign-in on the production server.
 
 Acceptance: sign in and out with ORCID · sessions expire and can be revoked · deleting the account
 deletes all its data.

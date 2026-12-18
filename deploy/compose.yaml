@@ -46,7 +46,11 @@ services:
     build: { <<: *build, target: api }
     image: papertrack-api:${APP_VERSION:-dev}
     restart: unless-stopped
-    environment: *app-env
+    environment:
+      <<: *app-env
+      ORCID_CLIENT_ID: ${ORCID_CLIENT_ID:-}
+      ORCID_CLIENT_SECRET: ${ORCID_CLIENT_SECRET:-}
+      ORCID_BASE_URL: ${ORCID_BASE_URL:-https://orcid.org}
     depends_on:
       migrate: { condition: service_completed_successfully }
     read_only: true
@@ -108,7 +112,7 @@ networks:
   # No Internet access: database, api, worker, migrations, backups.
   internal:
     internal: true
-  # web <-> api <-> cloudflared.
+  # web <-> api <-> cloudflared; also the api's way out to ORCID.
   edge:
   # Outbound Internet for the worker (portals) and cloudflared.
   egress:

@@ -1,36 +1,24 @@
-import { randomUUID } from 'node:crypto';
-import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { connectDatabase, pingDatabase, runMigrations } from './client.ts';
+import {
+  createTestDatabase,
+  migrationsFolder,
+  testServerUrl,
+  type TestDatabase,
+} from './testing.ts';
 
-/**
- * Integration tests against a real PostgreSQL. They run when
- * TEST_DATABASE_URL points to a server where a throwaway database can be
- * created (CI provides one; locally: `docker compose -f deploy/compose.dev.yaml up -d`).
- */
-const serverUrl = process.env.TEST_DATABASE_URL;
-const migrationsFolder = fileURLToPath(new URL('../migrations', import.meta.url));
-
-describe.skipIf(!serverUrl)('database migrations', () => {
-  const name = `papertrack_test_${randomUUID().replaceAll('-', '')}`;
+describe.skipIf(!testServerUrl)('database migrations', () => {
+  let database: TestDatabase;
   let url: string;
 
   beforeAll(async () => {
-    const admin = new pg.Client({ connectionString: serverUrl });
-    await admin.connect();
-    await admin.query(`create database ${name}`);
-    await admin.end();
-    const parsed = new URL(serverUrl!);
-    parsed.pathname = `/${name}`;
-    url = parsed.toString();
+    database = await createTestDatabase();
+    url = database.url;
   });
 
   afterAll(async () => {
-    const admin = new pg.Client({ connectionString: serverUrl });
-    await admin.connect();
-    await admin.query(`drop database if exists ${name} with (force)`);
-    await admin.end();
+    await database.drop();
   });
 
   it('apply cleanly and are idempotent', async () => {

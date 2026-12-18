@@ -172,23 +172,51 @@ remote "if [ -d '$REMOTE_DIR/.git' ]; then git -C '$REMOTE_DIR' pull --ff-only; 
   else git clone '$REPO_URL' '$REMOTE_DIR'; fi; git -C '$REMOTE_DIR' log --oneline -1"
 
 step "Settings: ~/$REMOTE_DIR/deploy/.env"
-# Keep the database password if the server already has one: the database was
-# created with it.
-POSTGRES_PASSWORD="$(remote "sed -n 's/^POSTGRES_PASSWORD=//p' '$REMOTE_DIR/deploy/.env' 2>/dev/null" || true)"
+# Values already on the server are kept: the database was created with its
+# password, and the ORCID client only has to be entered once.
+REMOTE_ENV="$(remote "cat '$REMOTE_DIR/deploy/.env' 2>/dev/null" || true)"
+current() { printf '%s\n' "$REMOTE_ENV" | sed -n "s/^$1=//p" | tail -1; }
+
+POSTGRES_PASSWORD="$(current POSTGRES_PASSWORD)"
 if [ -z "$POSTGRES_PASSWORD" ]; then
   POSTGRES_PASSWORD="$(openssl rand -hex 32)"
   echo "Generated a new database password."
 else
   echo "Kept the existing database password."
 fi
+
+ORCID_CLIENT_ID="$(current ORCID_CLIENT_ID)"
+ORCID_CLIENT_SECRET="$(current ORCID_CLIENT_SECRET)"
+if [ -z "$ORCID_CLIENT_ID" ] || [ -z "$ORCID_CLIENT_SECRET" ]; then
+  echo "ORCID sign-in: register a Public API client at https://orcid.org/developer-tools"
+  echo "with the redirect URI https://$HOSTNAME_/api/v1/auth/orcid/callback"
+  echo "(leave empty to skip: the app runs with sign-in disabled)."
+  if [ -t 0 ]; then
+    read -r -p "ORCID client ID: " ORCID_CLIENT_ID || true
+    if [ -n "$ORCID_CLIENT_ID" ]; then
+      read -r -s -p "ORCID client secret (hidden): " ORCID_CLIENT_SECRET || true
+      echo
+    fi
+  fi
+  [ -n "$ORCID_CLIENT_SECRET" ] || ORCID_CLIENT_ID=""
+else
+  echo "Kept the existing ORCID client ($ORCID_CLIENT_ID)."
+fi
+case "$ORCID_CLIENT_ID" in
+  "" | APP-*) ;;
+  *) fail "An ORCID client ID looks like APP-XXXXXXXXXXXXXXXX." ;;
+esac
+
 # Secrets travel over SSH stdin, never as command-line arguments.
 printf '%s\n' \
-  "# Written by deploy/setup.sh. Rerunning it keeps POSTGRES_PASSWORD." \
+  "# Written by deploy/setup.sh. Rerunning it keeps the password and the ORCID client." \
   "PUBLIC_URL=https://$HOSTNAME_" \
   "POSTGRES_PASSWORD=$POSTGRES_PASSWORD" \
-  "CLOUDFLARE_TUNNEL_TOKEN=$TUNNEL_TOKEN" |
+  "CLOUDFLARE_TUNNEL_TOKEN=$TUNNEL_TOKEN" \
+  "ORCID_CLIENT_ID=$ORCID_CLIENT_ID" \
+  "ORCID_CLIENT_SECRET=$ORCID_CLIENT_SECRET" |
   remote "umask 077 && cat > '$REMOTE_DIR/deploy/.env'"
-unset POSTGRES_PASSWORD TUNNEL_TOKEN
+unset POSTGRES_PASSWORD TUNNEL_TOKEN ORCID_CLIENT_SECRET REMOTE_ENV
 
 # ---------------------------------------------------------------------------
 step "Building and starting the containers (the first build takes a few minutes)"
