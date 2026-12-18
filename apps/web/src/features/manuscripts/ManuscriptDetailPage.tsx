@@ -22,7 +22,7 @@ export function ManuscriptDetailPage() {
 
   async function handleDelete() {
     const confirmed = await confirm({
-      title: 'Delete this paper?',
+      title: 'Delete this manuscript?',
       body: (
         <>
           <strong>{manuscriptTitle(manuscript)}</strong> will be permanently deleted from this
@@ -30,7 +30,7 @@ export function ManuscriptDetailPage() {
           event(s).
         </>
       ),
-      confirmLabel: 'Delete paper',
+      confirmLabel: 'Delete manuscript',
       tone: 'danger',
     });
     if (!confirmed) return;
@@ -41,7 +41,7 @@ export function ManuscriptDetailPage() {
   return (
     <div className="space-y-10">
       <PageHeader
-        eyebrow="Paper"
+        eyebrow="Manuscript"
         title={manuscriptTitle(manuscript)}
         actions={
           <>
@@ -104,8 +104,8 @@ export function ManuscriptDetailPage() {
               <ButtonLink to={`/track?manuscript=${manuscript.id}`}>Track a submission</ButtonLink>
             }
           >
-            Track each journal you send this paper to. If it is rejected, resubmit it: the history
-            of the previous submission is kept.
+            Track each journal you send this manuscript to. If it is rejected, resubmit it: the
+            history of the previous submission is kept.
           </EmptyState>
         ) : (
           <Card>

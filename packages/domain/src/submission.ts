@@ -97,6 +97,12 @@ export function trackSubmission(
   const publisher = getPublisher(submissionInput.publisherId);
   const trackingUrl = submissionInput.trackingUrl?.trim() || null;
 
+  if (trackingUrl === null && publisher?.trackingMethod === 'tracking_url') {
+    const message = `Paste your ${publisher.name} tracking link.`;
+    throw new DomainValidationError('Invalid submission', [`trackingUrl: ${message}`], {
+      trackingUrl: message,
+    });
+  }
   if (
     trackingUrl !== null &&
     publisher !== undefined &&

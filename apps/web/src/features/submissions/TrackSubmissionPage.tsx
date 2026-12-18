@@ -57,6 +57,8 @@ function TrackSubmissionForm({
   const [saving, setSaving] = useState(false);
 
   const publisher = getPublisher(publisherId);
+  /** Journal, title and status will be read from the link: ask for nothing else. */
+  const usesLink = publisher?.trackingMethod === 'tracking_url';
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -68,18 +70,21 @@ function TrackSubmissionForm({
     setFieldErrors({});
     setFormError(null);
     try {
-      const tracked = trackSubmission({
-        publisherId: publisher.id,
-        trackingUrl: publisher.trackingMethod === 'tracking_url' ? trackingUrl : null,
-        manuscriptId: manuscriptId || null,
-        title,
-        journalName,
-        submissionReference,
-        submittedAt: submittedAt || null,
-      });
+      const tracked = trackSubmission(
+        usesLink
+          ? { publisherId: publisher.id, trackingUrl, manuscriptId: manuscriptId || null }
+          : {
+              publisherId: publisher.id,
+              manuscriptId: manuscriptId || null,
+              title,
+              journalName,
+              submissionReference,
+              submittedAt: submittedAt || null,
+            },
+      );
       await store.submissions.putTracked(tracked);
       void requestPersistentStorage();
-      if (recordReceivedEvent) {
+      if (!usesLink && recordReceivedEvent) {
         await store.events.append(
           createManualEvent({
             submissionId: tracked.submission.id,
@@ -153,6 +158,7 @@ function TrackSubmissionForm({
                 <TextField
                   label="Tracking link"
                   name="trackingUrl"
+                  required
                   type="url"
                   inputMode="url"
                   autoComplete="off"
@@ -161,7 +167,14 @@ function TrackSubmissionForm({
                   value={trackingUrl}
                   onChange={(e) => setTrackingUrl(e.target.value)}
                   error={fieldErrors.trackingUrl}
-                  hint="It stays in this browser and is shown only as its domain. You can add it later."
+                  hint="It stays in this browser and is shown only by its domain."
+                />
+              )}
+              {usesLink && manuscripts.length > 0 && (
+                <PaperSelect
+                  manuscripts={manuscripts}
+                  value={manuscriptId}
+                  onChange={setManuscriptId}
                 />
               )}
               {publisher.trackingMethod === 'portal_capture' && (
@@ -174,7 +187,7 @@ function TrackSubmissionForm({
           )}
         </Card>
 
-        {publisher && (
+        {publisher && !usesLink && (
           <Card className="space-y-5 p-6 sm:p-8">
             <div>
               <h2 className="text-sm font-bold">Details</h2>
@@ -183,24 +196,15 @@ function TrackSubmissionForm({
               </p>
             </div>
             {manuscripts.length > 0 && (
-              <SelectField
-                label="Paper"
-                name="manuscriptId"
+              <PaperSelect
+                manuscripts={manuscripts}
                 value={manuscriptId}
-                onChange={(e) => setManuscriptId(e.target.value)}
-                hint="Choose an existing paper if this is a resubmission to another journal."
-              >
-                <option value="">A new paper</option>
-                {manuscripts.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    Same paper as: {manuscriptLabel(m)}
-                  </option>
-                ))}
-              </SelectField>
+                onChange={setManuscriptId}
+              />
             )}
             {!manuscriptId && (
               <TextField
-                label="Paper title"
+                label="Manuscript title"
                 name="title"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
@@ -257,5 +261,32 @@ function TrackSubmissionForm({
         </div>
       </form>
     </div>
+  );
+}
+
+function PaperSelect({
+  manuscripts,
+  value,
+  onChange,
+}: {
+  manuscripts: NonNullable<ReturnType<typeof useManuscripts>>;
+  value: string;
+  onChange: (id: string) => void;
+}) {
+  return (
+    <SelectField
+      label="Manuscript"
+      name="manuscriptId"
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      hint="Choose an existing manuscript if this is a resubmission to another journal."
+    >
+      <option value="">A new manuscript</option>
+      {manuscripts.map((m) => (
+        <option key={m.id} value={m.id}>
+          Same manuscript as: {manuscriptLabel(m)}
+        </option>
+      ))}
+    </SelectField>
   );
 }

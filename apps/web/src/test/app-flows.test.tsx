@@ -39,29 +39,35 @@ describe('first run', () => {
 });
 
 describe('managing manuscripts and submissions', () => {
-  it('tracks an Elsevier submission from its tracking link, creating the paper implicitly', async () => {
+  it('tracks an Elsevier submission from its tracking link, creating the manuscript implicitly', async () => {
     const { user, router } = renderApp('/track');
 
     await user.click(await screen.findByRole('button', { name: 'Start tracking' }));
     expect(await screen.findByText('Choose a publisher.')).toBeInTheDocument();
 
     await user.click(screen.getByRole('radio', { name: /Elsevier/ }));
+    // Only the link is asked for: journal, title and status will come from it.
+    expect(screen.getAllByRole('textbox')).toHaveLength(1);
+    await user.click(screen.getByRole('button', { name: 'Start tracking' }));
+    expect(await screen.findByText('Paste your Elsevier tracking link.')).toBeInTheDocument();
+
     const link = screen.getByRole('textbox', { name: /Tracking link/ });
     await user.type(link, 'https://example.com/track');
     await user.click(screen.getByRole('button', { name: 'Start tracking' }));
     expect(await screen.findByText('This is not an Elsevier tracking link.')).toBeInTheDocument();
 
     await user.clear(link);
-    await user.type(link, 'https://track.authorhub.elsevier.com/?uuid=secret-token');
+    await user.type(
+      link,
+      'https://track.authorhub.elsevier.com/?uuid=00000000-0000-4000-8000-00000secret',
+    );
     await user.click(screen.getByRole('button', { name: 'Start tracking' }));
 
-    const timeline = await screen.findByRole('list', { name: 'Editorial timeline' });
+    await screen.findByRole('heading', { name: 'Elsevier journal' });
     expect(router.state.location.pathname).toMatch(/^\/submissions\/[\w-]+$/);
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Elsevier journal');
-    expect(within(timeline).getByText('Submission received')).toBeInTheDocument();
     // Only the host of the tracking link is shown, never the token.
     expect(screen.getByText('track.authorhub.elsevier.com')).toBeInTheDocument();
-    expect(screen.queryByText(/secret-token/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/00000secret/)).not.toBeInTheDocument();
 
     const [manuscript] = await store.manuscripts.list();
     expect(manuscript?.title).toBeNull();
@@ -75,7 +81,7 @@ describe('managing manuscripts and submissions', () => {
     expect(screen.getByText(/Send to PaperTrack/)).toBeInTheDocument();
     expect(screen.queryByRole('textbox', { name: /Tracking link/ })).not.toBeInTheDocument();
     await user.type(
-      screen.getByRole('textbox', { name: /Paper title/ }),
+      screen.getByRole('textbox', { name: /Manuscript title/ }),
       'Graph neural networks for ECG',
     );
     await user.type(
@@ -107,14 +113,14 @@ describe('managing manuscripts and submissions', () => {
     expect((await store.manuscripts.get(manuscript.id))?.revision).toBe(1);
   });
 
-  it('links a resubmission to the same paper', async () => {
+  it('links a resubmission to the same manuscript', async () => {
     const { manuscript } = await seedSubmission();
     const { user } = renderApp(`/manuscripts/${manuscript.id}`);
 
     await user.click(await screen.findByRole('link', { name: '+ Resubmit' }));
     await user.click(await screen.findByRole('radio', { name: /MDPI/ }));
-    expect(screen.getByRole('combobox', { name: /^Paper/ })).toHaveDisplayValue(
-      'Same paper as: Seeded',
+    expect(screen.getByRole('combobox', { name: /^Manuscript/ })).toHaveDisplayValue(
+      'Same manuscript as: Seeded',
     );
     await user.type(screen.getByRole('textbox', { name: /^Journal/ }), 'Second Journal');
     await user.click(screen.getByRole('button', { name: 'Start tracking' }));
@@ -126,16 +132,16 @@ describe('managing manuscripts and submissions', () => {
     expect(await store.submissions.listByManuscript(manuscript.id)).toHaveLength(2);
   });
 
-  it('deletes a paper after confirmation, with its submissions', async () => {
+  it('deletes a manuscript after confirmation, with its submissions', async () => {
     const { manuscript } = await seedSubmission();
     const { user, router } = renderApp(`/manuscripts/${manuscript.id}`);
 
     await user.click(await screen.findByRole('button', { name: 'Delete' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Delete this paper?' });
-    await user.click(within(dialog).getByRole('button', { name: 'Delete paper' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Delete this manuscript?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Delete manuscript' }));
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/manuscripts'));
-    expect(await screen.findByText('No papers yet')).toBeInTheDocument();
+    expect(await screen.findByText('No manuscripts yet')).toBeInTheDocument();
     expect(await store.submissions.list()).toEqual([]);
   });
 

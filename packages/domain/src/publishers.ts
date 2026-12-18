@@ -24,8 +24,10 @@ export interface Publisher {
   id: string;
   name: string;
   trackingMethod: TrackingMethod;
-  /** Hosts accepted for tracking links (a host or any of its subdomains). */
+  /** Hosts accepted for tracking links (exact host names). */
   trackingUrlHosts: readonly string[];
+  /** Query parameter a tracking link must carry (e.g. Elsevier's `uuid`). */
+  trackingUrlParam?: string;
   /** Short explanation shown to the user. */
   guidance: string;
 }
@@ -35,10 +37,11 @@ export const PUBLISHERS: readonly Publisher[] = [
     id: 'elsevier',
     name: 'Elsevier',
     trackingMethod: 'tracking_url',
-    // Exact tracking host to be confirmed against a real link in Milestone 5.
-    trackingUrlHosts: ['elsevier.com'],
+    // Links look like https://track.authorhub.elsevier.com/?uuid=<uuid>
+    trackingUrlHosts: ['track.authorhub.elsevier.com'],
+    trackingUrlParam: 'uuid',
     guidance:
-      'After you submit, Elsevier can email you a personal “Track your submission” link that shows the status without signing in. Paste it here.',
+      'After you submit, Elsevier emails you a personal “Track your submission” link (track.authorhub.elsevier.com). Paste it here: journal, title and status are read from it.',
   },
   {
     id: 'ieee',
@@ -96,6 +99,7 @@ interface ParsedUrl {
   hostname: string;
   username: string;
   password: string;
+  searchParams: { get(name: string): string | null };
 }
 
 /** WHATWG URL, available in browsers, Workers and Node. */
@@ -111,11 +115,6 @@ export function parseHttpsUrl(value: string): ParsedUrl | null {
   }
 }
 
-function hostMatches(hostname: string, allowed: string): boolean {
-  const host = hostname.toLowerCase();
-  return host === allowed || host.endsWith(`.${allowed}`);
-}
-
 /** Whether `url` is an acceptable tracking link for `publisher`. */
 export function isTrackingUrlFor(publisher: Publisher, url: string): boolean {
   const parsed = parseHttpsUrl(url);
@@ -124,7 +123,9 @@ export function isTrackingUrlFor(publisher: Publisher, url: string): boolean {
     parsed !== null &&
     parsed.username === '' &&
     parsed.password === '' &&
-    publisher.trackingUrlHosts.some((host) => hostMatches(parsed.hostname, host))
+    publisher.trackingUrlHosts.includes(parsed.hostname.toLowerCase()) &&
+    (publisher.trackingUrlParam === undefined ||
+      (parsed.searchParams.get(publisher.trackingUrlParam) ?? '').trim() !== '')
   );
 }
 

@@ -26,7 +26,7 @@ erDiagram
 
 ### Manuscript
 
-The scientific work (shown as a "paper" in the UI), independent of where it is submitted.
+The scientific work, independent of where it is submitted.
 Manuscripts are **implicit**: one is created automatically when the user starts tracking a
 submission, unless the submission is linked to an existing one (a resubmission).
 

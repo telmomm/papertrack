@@ -90,7 +90,8 @@ describe('submissions', () => {
 });
 
 describe('tracking a submission', () => {
-  const elsevierLink = 'https://track.authorhub.elsevier.com/?uuid=abc';
+  const elsevierLink =
+    'https://track.authorhub.elsevier.com/?uuid=00000000-0000-4000-8000-000000000000';
 
   it('creates an implicit manuscript when none is linked', () => {
     const ctx = createTestContext();
@@ -115,6 +116,14 @@ describe('tracking a submission', () => {
     );
     expect(manuscript).toBeNull();
     expect(submission.manuscriptId).toBe('manuscript-1');
+  });
+
+  it('requires a tracking link for publishers that provide one', () => {
+    expect(() => trackSubmission({ publisherId: 'elsevier' }, createTestContext())).toThrow(
+      expect.objectContaining({
+        fieldErrors: { trackingUrl: 'Paste your Elsevier tracking link.' },
+      }),
+    );
   });
 
   it('rejects a link that does not belong to the chosen publisher', () => {

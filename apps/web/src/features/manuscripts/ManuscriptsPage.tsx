@@ -24,18 +24,18 @@ export function ManuscriptsPage() {
   return (
     <div className="space-y-8">
       <PageHeader
-        eyebrow="Papers"
-        title="Your papers"
-        description="Each paper groups the journals it was submitted to, including resubmissions after a rejection."
+        eyebrow="Manuscripts"
+        title="Your manuscripts"
+        description="Each manuscript groups the journals it was submitted to, including resubmissions after a rejection."
         actions={<ButtonLink to="/track">+ Track a submission</ButtonLink>}
       />
 
       {overview.manuscripts.length === 0 ? (
         <EmptyState
-          title="No papers yet"
+          title="No manuscripts yet"
           actions={<ButtonLink to="/track">Track your first submission</ButtonLink>}
         >
-          Papers are created when you track a submission.
+          Manuscripts are created when you track a submission.
         </EmptyState>
       ) : (
         <Card>
@@ -48,7 +48,7 @@ export function ManuscriptsPage() {
                 <li key={manuscript.id}>
                   <Link
                     to={`/manuscripts/${manuscript.id}`}
-                    className="flex flex-col gap-2 px-5 py-4 transition-colors hover:bg-brand-paper sm:flex-row sm:items-center sm:gap-4"
+                    className="flex flex-col gap-2 px-5 py-4 transition-colors hover:bg-brand-manuscript sm:flex-row sm:items-center sm:gap-4"
                   >
                     <div className="min-w-0 flex-1">
                       <p className="font-semibold break-words">{manuscriptLabel(manuscript)}</p>

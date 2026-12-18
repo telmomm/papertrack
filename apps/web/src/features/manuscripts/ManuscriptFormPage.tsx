@@ -17,7 +17,7 @@ export function EditManuscriptPage() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <PageHeader eyebrow="Edit paper" title={manuscriptTitle(manuscript)} />
+      <PageHeader eyebrow="Edit manuscript" title={manuscriptTitle(manuscript)} />
       <ManuscriptForm
         initial={manuscript}
         submitLabel="Save changes"

@@ -19,17 +19,30 @@ describe('publisher catalogue', () => {
     }
   });
 
-  it('accepts https tracking links on the publisher host and its subdomains', () => {
-    expect(isTrackingUrlFor(elsevier, 'https://track.example.elsevier.com/?uuid=abc')).toBe(true);
-    expect(detectPublisherFromTrackingUrl('https://elsevier.com/track')?.id).toBe('elsevier');
+  const sampleLink =
+    'https://track.authorhub.elsevier.com/?uuid=00000000-0000-4000-8000-000000000000';
+
+  it('accepts https tracking links on the exact tracking host, with their parameter', () => {
+    expect(isTrackingUrlFor(elsevier, sampleLink)).toBe(true);
+    expect(detectPublisherFromTrackingUrl(sampleLink)?.id).toBe('elsevier');
+  });
+
+  it('rejects links without the tracking parameter or on other Elsevier hosts', () => {
+    expect(isTrackingUrlFor(elsevier, 'https://track.authorhub.elsevier.com/')).toBe(false);
+    expect(isTrackingUrlFor(elsevier, 'https://track.authorhub.elsevier.com/?uuid=')).toBe(false);
+    expect(isTrackingUrlFor(elsevier, 'https://www.elsevier.com/?uuid=abc')).toBe(false);
   });
 
   it('rejects other hosts, look-alike hosts, plain http and embedded credentials', () => {
     expect(isTrackingUrlFor(elsevier, 'https://example.org/track')).toBe(false);
-    expect(isTrackingUrlFor(elsevier, 'https://elsevier.com.attacker.example/track')).toBe(false);
+    expect(
+      isTrackingUrlFor(elsevier, 'https://track.authorhub.elsevier.com.attacker.example/?uuid=a'),
+    ).toBe(false);
     expect(isTrackingUrlFor(elsevier, 'https://notelsevier.com/track')).toBe(false);
-    expect(isTrackingUrlFor(elsevier, 'http://track.elsevier.com/')).toBe(false);
-    expect(isTrackingUrlFor(elsevier, 'https://user:pass@track.elsevier.com/')).toBe(false);
+    expect(isTrackingUrlFor(elsevier, 'http://track.authorhub.elsevier.com/?uuid=a')).toBe(false);
+    expect(
+      isTrackingUrlFor(elsevier, 'https://user:pass@track.authorhub.elsevier.com/?uuid=a'),
+    ).toBe(false);
     expect(isTrackingUrlFor(elsevier, 'not a url')).toBe(false);
   });
 

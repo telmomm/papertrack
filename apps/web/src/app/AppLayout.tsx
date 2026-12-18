@@ -4,13 +4,13 @@ import { ButtonLink } from '../components/Button.tsx';
 
 const navItems = [
   { to: '/', label: 'Dashboard', end: true },
-  { to: '/manuscripts', label: 'Papers', end: false },
+  { to: '/manuscripts', label: 'Manuscripts', end: false },
   { to: '/settings', label: 'Settings', end: false },
 ] as const;
 
 export function AppShell({ children }: { children: ReactNode }) {
   return (
-    <div className="flex min-h-dvh flex-col bg-brand-paper text-brand-navy">
+    <div className="flex min-h-dvh flex-col bg-brand-manuscript text-brand-navy">
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:rounded focus:bg-white focus:px-3 focus:py-2"

@@ -34,7 +34,7 @@ export function DashboardPage() {
 
   const stats = [
     { label: 'Active submissions', value: view.active.length },
-    { label: 'Papers', value: overview.manuscripts.length },
+    { label: 'Manuscripts', value: overview.manuscripts.length },
     { label: 'Accepted', value: view.accepted },
   ];
 
