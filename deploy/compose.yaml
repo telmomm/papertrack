@@ -17,7 +17,7 @@ x-build: &build
 
 services:
   postgres:
-    image: postgres:17-alpine
+    image: postgres:19-alpine
     restart: unless-stopped
     environment:
       POSTGRES_DB: papertrack
@@ -81,7 +81,7 @@ services:
     networks: [edge]
 
   backup:
-    image: postgres:17-alpine
+    image: postgres:19-alpine
     restart: unless-stopped
     environment:
       PGHOST: postgres
